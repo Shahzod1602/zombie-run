@@ -1,10 +1,10 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
-import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-2';
+import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-3';
 import { worlds, legacyWorldIds } from './worlds.js';
 import { connectTelegram } from './telegram.js';
-import { createRenderer } from './render3d.js?v=ranked-2';
+import { createRenderer } from './render3d.js?v=ranked-3';
 
 const cv = document.getElementById('game');
 const $ = (id) => document.getElementById(id);
@@ -150,6 +150,7 @@ function applySkin() {
 
 let view = null;
 let telegram = null;
+let renderFailure = null;
 function resize() { view?.resize(); }
 function draw() { view.draw(); }
 
@@ -573,6 +574,11 @@ function syncMenu() {
   $('map').textContent = 'Map  ·  '+S.world.name;
 }
 function syncRunnerPreview() {
+  if (renderFailure) {
+    $('charInfo').textContent = 'Graphics paused · ' + renderFailure;
+    $('btnStart').disabled = true;
+    return;
+  }
   const status = view ? view.runnerState?.() || 'ready' : 'loading';
   const loading = status === 'loading';
   const label = loading ? 'Loading 3D model…' : status === 'fallback' ? 'Basic model · 3D file unavailable' : CH().about;
@@ -784,12 +790,23 @@ addEventListener('resize', resize);
 const STEP = 1 / 120;
 let last = performance.now(), acc = 0;
 function frame(now) {
-  acc += Math.min(0.05, (now - last) / 1000); last = now;
-  while (acc >= STEP) { update(STEP); acc -= STEP; }
-  telegram?.setState(S.mode, panel.open);
-  if (S.mode === 'menu') syncRunnerPreview();
-  draw();
   requestAnimationFrame(frame);
+  try {
+    acc += Math.min(0.05, (now - last) / 1000); last = now;
+    while (acc >= STEP) { acc -= STEP; update(STEP); }
+    draw();
+    renderFailure = null;
+  } catch (error) {
+    if (!renderFailure) console.error('Game rendering paused',error);
+    renderFailure = error.name || 'Render error';
+  }
+  if (S.mode === 'menu') syncRunnerPreview();
+  try {
+    telegram?.setState(S.mode, panel.open);
+  } catch (error) {
+    console.warn('Telegram host buttons unavailable',error);
+    telegram = null;
+  }
 }
 
 applySkin(); reset(); syncSound(); syncMenu();

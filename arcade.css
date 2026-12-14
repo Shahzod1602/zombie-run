@@ -84,3 +84,16 @@ dialog a { color:var(--green); }
   box-shadow:0 3px 8px #05071284;
 }
 #hud .round:hover { background:#292650; }
+
+.telegram-mini-app {
+  --app-top: max(env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
+  --app-right: max(env(safe-area-inset-right,0px),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
+  --app-bottom: max(env(safe-area-inset-bottom,0px),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
+  --app-left: max(env(safe-area-inset-left,0px),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px)));
+  overscroll-behavior: none;
+}
+.telegram-mini-app #menu { inset:var(--app-top) var(--app-right) var(--app-bottom) var(--app-left); }
+.telegram-mini-app #hud { top:var(--app-top); right:var(--app-right); left:var(--app-left); }
+.telegram-mini-app #hint { top:max(calc(var(--app-top) + 90px),22%); }
+.telegram-mini-app .overlay { padding:calc(var(--app-top) + 16px) calc(var(--app-right) + 16px) calc(var(--app-bottom) + 16px) calc(var(--app-left) + 16px); }
+.telegram-mini-app dialog { max-height:calc(92dvh - var(--app-top) - var(--app-bottom)); }

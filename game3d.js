@@ -3,6 +3,7 @@
 
 import { communityScores, scoreLink } from './leaderboard.js';
 import { worlds, legacyWorldIds } from './worlds.js';
+import { connectTelegram } from './telegram.js';
 import { createRenderer } from './render3d.js';
 
 const cv = document.getElementById('game');
@@ -148,6 +149,7 @@ function applySkin() {
 }
 
 let view = null;
+let telegram = null;
 function resize() { view?.resize(); }
 function draw() { view.draw(); }
 
@@ -617,6 +619,12 @@ $('ranks').onclick = async () => {
     link.href = scoreLink(store.best);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.addEventListener('click', event => {
+      if (telegram) {
+        event.preventDefault();
+        telegram.openLink(link.href);
+      }
+    });
   }
   try {
     const scores = await communityScores();
@@ -669,15 +677,21 @@ addEventListener('keydown', (e) => {
 });
 
 let swipe = null;
-cv.addEventListener('pointerdown', (e) => { swipe = { x: e.clientX, y: e.clientY, used: false }; });
+cv.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button !== 0 || S.mode !== 'play') return;
+  cv.setPointerCapture(e.pointerId);
+  swipe = { id:e.pointerId, x:e.clientX, y:e.clientY, used:false };
+});
 cv.addEventListener('pointermove', (e) => {
-  if (!swipe || swipe.used) return;
+  if (!swipe || swipe.id !== e.pointerId || swipe.used) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
   swipe.used = true;
   act(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'slide' : 'jump');
 });
-addEventListener('pointerup', () => { swipe = null; });
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  cv.addEventListener(type, e => { if (swipe?.id === e.pointerId) swipe = null; });
+}
 
 $('btnStart').onclick = start;
 $('btnAgain').onclick = start;
@@ -704,6 +718,7 @@ let last = performance.now(), acc = 0;
 function frame(now) {
   acc += Math.min(0.05, (now - last) / 1000); last = now;
   while (acc >= STEP) { update(STEP); acc -= STEP; }
+  telegram?.setState(S.mode, panel.open);
   draw();
   requestAnimationFrame(frame);
 }
@@ -714,10 +729,23 @@ try {
 } catch (err) {
   // no WebGL here: use the flat version of the game
   console.warn('3D is not available, opening the 2D version', err);
+  globalThis.Telegram?.WebApp?.ready();
   location.replace('2d.html' + location.search);
 }
-resize();
-requestAnimationFrame(frame);
+if (view) {
+  resize();
+  telegram = connectTelegram({
+    resize,
+    pause: () => setPause(true),
+    back() {
+      if (panel.open) panel.close();
+      else if (S.mode === 'play') setPause(true);
+      else if (S.mode === 'pause') setPause(false);
+      else if (S.mode === 'over') $('btnMenu').click();
+    },
+  });
+  requestAnimationFrame(frame);
+}
 
 if (DEBUG) {
   window.__dbg = { S, store, act, start, tick: update, get view() { return view; }, get objs() { return objs; }, step(sec) { for (let i = 0; i < sec * 120; i++) update(STEP); draw(); } };

@@ -1,10 +1,10 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
-import { communityScores, saveOnlineScore } from './leaderboard.js';
+import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-2';
 import { worlds, legacyWorldIds } from './worlds.js';
 import { connectTelegram } from './telegram.js';
-import { createRenderer } from './render3d.js';
+import { createRenderer } from './render3d.js?v=ranked-2';
 
 const cv = document.getElementById('game');
 const $ = (id) => document.getElementById(id);
@@ -463,7 +463,7 @@ function hud() {
 }
 
 function start() {
-  if (!DEBUG && S.mode === 'menu' && view?.runnerState() !== 'ready' && view?.runnerState() !== 'fallback') return;
+  if (!DEBUG && S.mode === 'menu' && $('btnStart').disabled) return;
   document.activeElement?.blur();
   reset();
   S.mode = 'play';
@@ -573,7 +573,7 @@ function syncMenu() {
   $('map').textContent = 'Map  ·  '+S.world.name;
 }
 function syncRunnerPreview() {
-  const status = view?.runnerState() || 'loading';
+  const status = view ? view.runnerState?.() || 'ready' : 'loading';
   const loading = status === 'loading';
   const label = loading ? 'Loading 3D model…' : status === 'fallback' ? 'Basic model · 3D file unavailable' : CH().about;
   if ($('charInfo').textContent !== label) $('charInfo').textContent = label;
@@ -624,7 +624,7 @@ function shop() {
 $('shop').onclick = shop;
 async function publishBest(name) {
   const data = globalThis.Telegram?.WebApp?.initData;
-  if (!telegram || DEBUG || !data || store.best < 1) return null;
+  if (DEBUG || !data || store.best < 1) return null;
   return saveOnlineScore({data, meters:store.best, course:store.bestCourse || 'legacy', name});
 }
 
@@ -634,7 +634,7 @@ $('ranks').onclick = async () => {
   const status = line('Loading player scores…');
   status.setAttribute('role','status');
   if (store.best) line('Your best on this device · '+store.best+' m');
-  if (telegram) line('Your best run is posted automatically under a nickname.');
+  if (globalThis.Telegram?.WebApp?.initData) line('Your best run is posted automatically under a nickname.');
   else {
     const link = line('Play in Telegram to join the rankings ↗','a');
     link.href = 'https://t.me/ZombieRunArcadeBot?startapp';
@@ -803,18 +803,23 @@ try {
 }
 if (view) {
   resize();
-  telegram = connectTelegram({
-    resize,
-    pause: () => setPause(true),
-    back() {
-      if (panel.open) panel.close();
-      else if (S.mode === 'play') setPause(true);
-      else if (S.mode === 'pause') setPause(false);
-      else if (S.mode === 'over') $('btnMenu').click();
-    },
-  });
-  publishBest().catch(() => {});
   requestAnimationFrame(frame);
+  try {
+    telegram = connectTelegram({
+      resize,
+      pause: () => setPause(true),
+      back() {
+        if (panel.open) panel.close();
+        else if (S.mode === 'play') setPause(true);
+        else if (S.mode === 'pause') setPause(false);
+        else if (S.mode === 'over') $('btnMenu').click();
+      },
+    });
+  } catch (error) {
+    console.warn('Telegram host controls unavailable', error);
+    globalThis.Telegram?.WebApp?.ready?.();
+  }
+  publishBest().catch(() => {});
 }
 
 if (DEBUG) {

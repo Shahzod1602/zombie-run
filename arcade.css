@@ -67,3 +67,11 @@ dialog a { color:var(--green); }
   #hudPower { position:absolute; top:56px; left:50%; transform:translateX(-50%); }
   #hint { top:max(92px,22%); }
 }
+.gold { color:var(--gold); }
+.stats { grid-template-columns:repeat(4,1fr); }
+@media(max-width:420px) {
+  .stats { grid-template-columns:1fr 1fr; }
+  #hud { flex-wrap:wrap; }
+  #hud .round { width:35px; height:35px; }
+  .pill { font-size:12px; gap:3px; }
+}

@@ -64,11 +64,11 @@ const CHARS = [
   { id: 'bek', name: 'Bek', need: 0, about: 'a classic zombie' },
   { id: 'athlete', name: 'Athlete', need: 0, about: 'a zombie sprinter' },
   { id: 'football', name: 'Football', need: 0, about: 'a football player in full gear' },
-  { id: 'bobo', name: 'Bobo', need: 300, about: 'starts each run with a shield' },
-  { id: 'lola', name: 'Lola', need: 700, about: 'can double jump' },
+  { id: 'bobo', name: 'Bobo', need: 300, price: 120, about: 'starts each run with a shield' },
+  { id: 'lola', name: 'Lola', need: 700, price: 250, about: 'can double jump' },
 ];
-const charsOpen = () => CHARS.filter((c) => store.best >= c.need).length;
-const CH = () => CHARS.find(c => c.id === store.char && store.best >= c.need) || CHARS[0];
+const available = () => CHARS.filter(c => store.best >= c.need || store.owned.includes(c.id));
+const CH = () => available().find(c => c.id === store.char) || CHARS[0];
 // Brains collected over all runs unlock new shirts.
 const SKINS = [
   { name: 'Red', need: 0, a: '#e2573f', b: '#b53f2f' },
@@ -77,8 +77,14 @@ const SKINS = [
   { name: 'Gold', need: 900, a: '#f2b632', b: '#c48a17' },
 ];
 
+const EXTRAS = [
+  {id:'mint',name:'Mint',a:'#32ffd2',b:'#067761',price:25},
+  {id:'pink',name:'Bubblegum',a:'#ff60bc',b:'#ac227b',price:50},
+  {id:'ice',name:'Ice',a:'#c7f5ff',b:'#538ac9',price:75}
+];
+
 // ---------- saved progress and the "coach" (adapts the game to the player) ----------
-const store = Object.assign({ best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 0 }, readStore());
+const store = Object.assign({ coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 0 }, readStore());
 // Older saves used the position in the original three-character roster.
 if (typeof store.char === 'number') store.char = ['bek', 'bobo', 'lola'][store.char] || 'bek';
 function readStore() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
@@ -111,18 +117,21 @@ const isShot = k => k === 'seed' || k === 'peaShot' || k === 'iceShot';
 function reset() {
   Object.assign(S, {
     t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, dbl: false, run: 0, final: 0,
-    freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
+    coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
     rows: 0, rowZ: 75, lastPumpkin: true, decoZ: NEAR, decoN: 0, combo: 0, comboT: 0,
     pace: paceFor(), weak: weakKind(), tutorial: store.runs.length < 2, nextPower: 160 + Math.random() * 120,
   });
   objs = []; parts = [];
   while (S.decoZ < FAR) spawnDeco();
+  for (let z=18; z<=34; z+=4) objs.push({kind:'coin',x:0,y:1,z,pz:z});
 }
 
 // ---------- drawing: three.js (render3d.js) ----------
 let SHIRT = '#e2573f', SHIRT_D = '#b53f2f';
 const unlocked = () => SKINS.filter((k) => store.brains >= k.need).length;
 function applySkin() {
+  const extra = EXTRAS.find(k => k.id === store.skin && store.owned.includes(k.id));
+  if (extra) { SHIRT = extra.a; SHIRT_D = extra.b; return; }
   store.skin = Math.min(store.skin || 0, unlocked() - 1);
   SHIRT = SKINS[store.skin].a; SHIRT_D = SKINS[store.skin].b;
 }
@@ -163,7 +172,7 @@ function spawnRow() {
     const kind = S.rows === 4 ? 'pea' : S.rows === 5 ? 'snow' : pick(['pea','snow','anor']);
     objs.push({ kind, x: laneX(l), z, pz: z, v: Math.random(), shots: 0, nextShot: 0, puff: 0 });
     const other = pick([0, 1, 2].filter((k) => k !== l));
-    for (let i = -2; i <= 2; i++) objs.push({ kind: 'brain', x: laneX(other), z: z + i * 2.6, pz: z + i * 2.6, y: 1.0 });
+    for (let i = -2; i <= 2; i++) objs.push({ kind: i===0 ? 'coin' : 'brain', x: laneX(other), z: z + i * 2.6, pz: z + i * 2.6, y: 1.0 });
     S.rowZ = z + gap + 6;
     return;
   } else if (m > 380 && !S.lastPumpkin && Math.random() < (0.06 + 0.05 * tier) * (S.weak === 'tarvuz' ? 1.6 : 1)) {
@@ -200,7 +209,7 @@ function spawnRow() {
     if (thorns.length && (!open.length || Math.random() < 0.3)) { lane = pick(thorns); arc = true; } else if (open.length) lane = pick(open);
     if (lane !== null) {
       const step = arc ? S.speed * 0.085 : 2.6;
-      for (let i = -3; i <= 3; i++) objs.push({ kind: 'brain', x: laneX(lane), z: z + i * step, pz: z + i * step, y: arc ? 1.0 + 2.2 * (1 - (i / 3) ** 2) : 1.0 });
+      for (let i = -3; i <= 3; i++) objs.push({ kind: i===0 ? 'coin' : 'brain', x: laneX(lane), z: z + i * step, pz: z + i * step, y: arc ? 1.0 + 2.2 * (1 - (i / 3) ** 2) : 1.0 });
     }
   }
   if (m > S.nextPower) {
@@ -273,7 +282,11 @@ function hit(o) {
 
 function collect(o) {
   o.gone = true;
-  if (o.kind === 'brain') {
+  if (o.kind === 'coin') {
+    S.coins++;
+    beep(920,1460,.105,'sine',.05);
+    burst(o.x,o.y,o.z,['#ffd054','#fff7b0'],6);
+  } else if (o.kind === 'brain') {
     S.brains++;
     S.combo = S.comboT > 0 ? Math.min(12, S.combo + 1) : 0; S.comboT = 0.45;
     beep(700 + S.combo * 55, 1050 + S.combo * 55, 0.07, 'square', 0.035);
@@ -370,8 +383,8 @@ function update(dt) {
       if (dx < 1.45 && S.y < 1.45) hit(o);
       continue;
     }
-    if (o.kind === 'brain' || o.kind === 'magnet' || o.kind === 'shield') {
-      if (o.kind === 'brain' && S.magnet > 0 && o.z < 24 && o.z > -1) {
+    if (o.kind === 'coin' || o.kind === 'brain' || o.kind === 'magnet' || o.kind === 'shield') {
+      if ((o.kind === 'coin' || o.kind === 'brain') && S.magnet > 0 && o.z < 24 && o.z > -1) {
         const k = Math.min(1, dt * 10); o.x += (S.x - o.x) * k; o.y += (S.y + 1.3 - o.y) * k;
       }
       if (o.z < 1.3 && o.pz > -1.3 && dx < 1.4 && Math.abs(o.y - (S.y + 1.3)) < 1.9) collect(o);
@@ -406,10 +419,11 @@ function hud() {
   let hint = '', now = false, nearest = null;
   if (S.tutorial && S.mode === 'play') for (const o of objs) if (o.hint && o.z > S.speed * 0.06 && o.z < S.speed * 1.9 && (!nearest || o.z < nearest.z)) nearest = o;
   if (nearest) { now = nearest.kind === 'nut' || nearest.z < (S.speed + (nearest.kind === 'smallPotato' ? 10 : 0)) * .44; hint = now ? HINTS[nearest.kind] : READY[nearest.kind]; }
-  const key = `${m}|${S.brains}|${power}|${hint}`;
+  const key = `${m}|${S.brains}|${S.coins}|${power}|${hint}`;
   if (key === hudCache) return;
   hudCache = key;
   $('hudDist').textContent = `${m} m`;
+  $('hudCoins').textContent = '◉ '+S.coins;
   $('hudBrains').textContent = S.brains;
   $('hudPower').textContent = power; $('hudPower').classList.toggle('hidden', !power);
   $('hint').textContent = hint; $('hint').classList.toggle('hidden', !hint); $('hint').classList.toggle('now', now);
@@ -430,10 +444,11 @@ function gameOver() {
   const m = S.final;
   const record = m > store.best;
   const paceBefore = S.pace;
-  const charsHad = charsOpen();
+  const charsHad = available();
   store.best = Math.max(store.best, m);
   const had = unlocked();
   store.brains += S.brains;
+  store.coins += S.coins;
   const got = unlocked();
   if (got > had) store.skin = got - 1;
   applySkin();
@@ -445,6 +460,7 @@ function gameOver() {
   $('overCause').textContent = CAUSE[S.cause] || 'Run ended';
   $('overTitle').textContent = record ? 'New Record!' : 'Game Over';
   $('overDist').textContent = `${m} m`;
+  $('overCoins').textContent = '+'+S.coins;
   $('overBrains').textContent = S.brains;
   $('overBest').textContent = `${store.best} m`;
   $('overBest').classList.toggle('record', record);
@@ -457,13 +473,13 @@ function gameOver() {
   $('overPace').textContent = paceNext > paceBefore ? 'Great run! Your next run will be faster.'
     : paceNext < paceBefore ? 'Your next run will start a little slower.' : '';
   const next = SKINS[got];
-  const charsNow = charsOpen();
-  if (charsNow > charsHad) store.char = CHARS[charsNow - 1].id;
+  const newChar = available().filter(c => !charsHad.includes(c)).pop();
+  if (newChar) store.char = newChar.id;
   writeStore();
-  $('overUnlock').textContent = charsNow > charsHad ? `You unlocked ${CHARS[charsNow - 1].name}!`
+  $('overUnlock').textContent = !!newChar ? `You unlocked ${newChar.name}!`
     : got > had ? `You unlocked the ${SKINS[got - 1].name.toLowerCase()} shirt!`
     : next ? `${store.brains} total brains · ${next.need - store.brains} more for the ${next.name.toLowerCase()} shirt.` : `${store.brains} total brains · All shirts unlocked!`;
-  $('overUnlock').classList.toggle('gold', got > had || charsNow > charsHad);
+  $('overUnlock').classList.toggle('gold', got > had || !!newChar);
   syncMenu();
   $('over').classList.remove('hidden');
   S.overAt = performance.now();
@@ -507,11 +523,44 @@ function syncMenu() {
   $('btnChar').textContent = c.name;
   $('charInfo').textContent = c.about;
   $('menuBest').textContent = 'Best  ·  '+store.best+' m';
-  $('balance').textContent = 'Brains  '+store.brains;
+  $('balance').textContent = '◉ '+store.coins+' coins';
   $('map').textContent = 'Night Garden';
 }
+function shop() {
+  openPanel('Shop');
+  line('◉ '+store.coins+' coins   ·   '+store.brains+' brains');
+  function item(entry, character, key) {
+    const free = character ? store.best >= entry.need : store.brains >= entry.need;
+    const owned = free || store.owned.includes(entry.id);
+    const active = character ? CH() === entry : store.skin === key;
+    const price = entry.price ? '◉ '+entry.price : entry.need+' brains';
+    const label = active ? 'Equipped' : owned ? 'Equip' : price;
+    const button = option(entry.name+'   ·   '+label, () => {
+      if (!owned) {
+        if (store.coins < entry.price || !entry.price) return;
+        store.coins -= entry.price;
+        store.owned.push(entry.id);
+      }
+      if (character) { store.char = key; S.shield = key === 'bobo'; }
+      else { store.skin = key; applySkin(); }
+      writeStore(); syncMenu(); shop();
+    }, active);
+    button.disabled = !owned && (!entry.price || store.coins < entry.price);
+    if (entry.a) button.style.borderLeft = '10px solid '+entry.a;
+  }
+  line('Runners','h3');
+  for (const c of CHARS) {
+    item(c,true,c.id);
+    if (c.need && !available().includes(c)) line(c.name+' '+c.about+'. Reach '+c.need+' m to unlock for free.');
+  }
+  line('Shirts','h3');
+  SKINS.forEach((skin,i) => item(skin,false,i));
+  EXTRAS.forEach(skin => item(skin,false,skin.id));
+}
+$('shop').onclick = shop;
 function cycle(delta) {
-  store.char = CHARS[(CHARS.indexOf(CH()) + delta + charsOpen()) % charsOpen()].id;
+  const roster = available();
+  store.char = roster[(roster.indexOf(CH()) + delta + roster.length) % roster.length].id;
   S.shield = CH().id === 'bobo';
   writeStore(); syncMenu();
 }

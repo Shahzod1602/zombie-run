@@ -193,6 +193,16 @@ export function createRenderer(canvas, game) {
       return g;
     },
 
+    coin() {
+      const inner = group(
+        mesh(CYL, flat('#ffa51d'), [0,0,0], [.44,.13,.44], [Math.PI/2,0,0]),
+        mesh(CYL, flat('#ffe35a'), [0,0,0], [.36,.15,.36], [Math.PI/2,0,0]),
+        mesh(BOX, flat('#ed8c0c'), [0,0,0], [.18,.32,.17], [0,0,.38])
+      );
+      const root = group(inner,glow('#ffdc40',1.7,.45,[0,0,0]));
+      root.userData.inner=inner;
+      return root;
+    },
     brain() {
       const g = new THREE.Group();
       const inner = group(
@@ -505,7 +515,7 @@ export function createRenderer(canvas, game) {
     bushes.instanceColor.needsUpdate = true;
 
     for (const o of game.objs()) {
-      if (preview && o.z < 9) continue;
+      if (preview && (!o.deco || o.z < 9)) continue;
       const m = meshFor(o);
       m.userData.f = frame;
       m.visible = o.z > NEAR - 1;
@@ -518,6 +528,7 @@ export function createRenderer(canvas, game) {
         case 'tarvuz': u.inner.rotation.z = -(o.roll || 0); break;
         case 'anor': { const k = o.puff > 0 ? o.puff * 0.7 : 0; u.body.scale.set(1 + k, 1 - k * 0.6, 1 + k); break; }
         case 'seed': u.inner.rotation.set(S.t * 9, S.t * 7, 0); break;
+        case 'coin':
         case 'brain': m.position.y += Math.sin(S.t * 5 + o.z * 0.3) * 0.12; u.inner.rotation.y = S.t * 2 + o.z * 0.1; break;
         case 'magnet': case 'shield': m.position.y += Math.sin(S.t * 4) * 0.15; u.inner.rotation.y = S.t * 2.5; break;
         default: break;

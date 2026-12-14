@@ -231,10 +231,18 @@ function spawnRow() {
 function spawnDeco() {
   const z = S.decoZ;
   S.decoN++;
-  if (S.decoN % 2 === 0) objs.push({ kind: 'lamp', x: (S.decoN % 4 === 0 ? -1 : 1) * 5.3, z, deco: true });
+  if (S.decoN % 2 === 0) {
+    const kind = S.world.garden ? 'gardenLamp' : 'lamp';
+    const side = S.decoN % 4 === 0 ? -1 : 1;
+    objs.push({kind,x:side*5.3,z,v:(S.decoN%13)/13,deco:true});
+  }
   const n = Math.random() < 0.5 ? 2 : 1;
   for (let i = 0; i < n; i++) {
-    objs.push({ kind: S.world.props ? pick(S.world.props) : Math.random() < 0.72 ? 'tree' : 'shroom', x: (Math.random() < 0.5 ? -1 : 1) * (9.5 + Math.random() * 9), z: z + Math.random() * 10, v: Math.random(), deco: true });
+    const roll = Math.random();
+    const kind = S.world.props ? S.world.props[Math.floor(roll*S.world.props.length)]
+      : roll < .51 ? 'tree' : roll < .76 ? 'gardenBed' : 'shroom';
+    const x = kind === 'gardenBed' ? 8.5 + Math.random()*4 : 9.5 + Math.random()*9;
+    objs.push({kind,x:(Math.random() < .5 ? -1 : 1)*x,z:z + Math.random()*10,v:Math.random(),deco:true});
   }
   S.decoZ += 14;
 }

@@ -78,3 +78,9 @@ dialog a { color:var(--green); }
 }
 #content li { overflow-wrap:anywhere; }
 #content li b { margin-left:10px; }
+#hud .round {
+  background:#17152f;
+  border-color:#8585aa;
+  box-shadow:0 3px 8px #05071284;
+}
+#hud .round:hover { background:#292650; }

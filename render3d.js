@@ -1,4 +1,5 @@
 import { landmarks } from './worlds.js';
+import { gardenRoad, makeGardenBackdrop } from './garden.js';
 import { loadRunner, loadAthlete } from './runner.js';
 import { plantModels } from './plants.js';
 // Three.js drawing for Zombi Yugur. The game logic lives in game3d.js and is shared with the 2D version;
@@ -20,11 +21,15 @@ export function createRenderer(canvas, game) {
   scene.fog = new THREE.Fog('#4a3a8a', 70, 235);
   scene.background = skyTexture(S.world.sky);
 
-  scene.add(new THREE.HemisphereLight('#9d8ce0', '#1d3b2c', 1.7));
+  const hemisphere = new THREE.HemisphereLight('#9d8ce0', '#1d3b2c', 1.7);
+  scene.add(hemisphere);
   const moonLight = new THREE.DirectionalLight('#d8deff', 1.5);
   moonLight.position.set(6, 14, 10);
   scene.add(moonLight);
   scene.add(new THREE.AmbientLight('#4a3d8a', 0.6));
+  const gardenRim = new THREE.DirectionalLight('#8bddeb', .58);
+  gardenRim.position.set(-8, 7, -12);
+  scene.add(gardenRim);
 
   // ---------- shared geometry and materials ----------
   const grad = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
@@ -241,6 +246,47 @@ export function createRenderer(canvas, game) {
       return g;
     },
 
+    gardenLamp() {
+      const metal = toon('#152c39');
+      const warm = flat('#fff0ad');
+      const hood = G('gardenLampRoof', () => new THREE.ConeGeometry(0.53, 0.42, 4));
+      const halo = glow('#ffce6d',3.5,.54,[0,3.24,0]);
+      const poolMaterial = flat('#ffc376', {
+        transparent:true, opacity:.27, depthWrite:false, blending:THREE.AdditiveBlending,
+      });
+      poolMaterial.map = glowTex;
+      const pool = mesh(G('circle', () => new THREE.CircleGeometry(1,24)),poolMaterial,[0,.07,0],[4.8,7,1],[-Math.PI/2,0,0]);
+      const lamp = group(
+        mesh(CYL,metal,[0,1.46,0],[.085,2.85,.085]),
+        mesh(CYL,metal,[0,.19,0],[.23,.38,.23]),
+        mesh(BOX,metal,[0,2.87,0],[.58,.12,.58]),
+        mesh(BOX,warm,[0,3.22,0],[.42,.62,.42]),
+        mesh(hood,metal,[0,3.71,0],1,[0,Math.PI/4,0]),
+        halo,pool,
+      );
+      for (const x of [-.22,.22]) for (const z of [-.22,.22]) {
+        lamp.add(mesh(BOX,metal,[x,3.23,z],[.052,.74,.052]));
+      }
+      lamp.userData.halo = halo;
+      lamp.userData.pool = pool;
+      return lamp;
+    },
+
+    gardenBed() {
+      const bed = group();
+      const leaves = [toon('#336456'),toon('#497c58')];
+      const blossom = flat('#b59cc9');
+      for (let i = 0; i < 9; i++) {
+        const a = i*TAU/9;
+        bed.add(mesh(SPH_LO,leaves[i%2],[1.04*Math.cos(a),.30,1.35*Math.sin(a)],[.68,.38,.94],[0,a,0]));
+      }
+      for (const [x,y,z] of [[-.9,.84,.4],[.4,.98,.6],[1.12,.73,-.6],[-.11,1.16,-.5]]) {
+        bed.add(mesh(CYL,leaves[0],[x,y/2,z],[.035,y,.035]));
+        bed.add(mesh(SPH_LO,blossom,[x,y,z],[.14,.3,.14]));
+      }
+      return bed;
+    },
+
     ...landmarks({mesh,group,flat,toon,BOX,CYL,CONE,SPH}),
     tree() {
       return group(
@@ -379,7 +425,7 @@ export function createRenderer(canvas, game) {
 
   // ---------- the path and the garden ----------
   const ROAD_LEN = 700, PATTERN = 60;
-  let roadTex = roadTexture(S.world.road);
+  let roadTex = roadTexture(S.world);
   roadTex.repeat.set(1, ROAD_LEN / PATTERN);
   roadTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const road = mesh(new THREE.PlaneGeometry(9.4, ROAD_LEN), new THREE.MeshBasicMaterial({ map: roadTex, color: '#e8ffe0' }), [0, 0.02, -(ROAD_LEN / 2 - 30)], 1, [-Math.PI / 2, 0, 0]);
@@ -395,21 +441,30 @@ export function createRenderer(canvas, game) {
   scene.add(bushes);
   const tmp = new THREE.Object3D(), cA = new THREE.Color('#22795a'), cB = new THREE.Color('#1a6447');
 
-  const dome = backdrop();
+  const defaultBackdrop = backdrop();
+  const garden = makeGardenBackdrop(canvasTex);
+  scene.add(garden.root);
   let currentWorld;
   function showWorld(world) {
     if (currentWorld) {
       scene.background.dispose();
       roadTex.dispose();
       scene.background = skyTexture(world.sky);
-      roadTex = roadTexture(world.road);
+      roadTex = roadTexture(world);
       roadTex.repeat.set(1,ROAD_LEN/PATTERN);
       roadTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       road.material.map = roadTex;
     }
     currentWorld = world;
-    dome.visible = !world.props;
+    const isGarden = !!world.garden;
+    garden.root.visible = gardenRim.visible = isGarden;
+    for (const element of defaultBackdrop) element.visible = !isGarden;
+    hemisphere.color.set(isGarden ? '#a8d8e8' : '#9d8ce0');
+    hemisphere.groundColor.set(isGarden ? '#254738' : '#1d3b2c');
+    scene.fog.near = isGarden ? 49 : 70;
+    scene.fog.far = isGarden ? 200 : 235;
     scene.fog.color.set(world.sky[3]);
+    road.material.color.set(isGarden ? '#f0ffe7' : '#e8ffe0');
     ground.color.set(world.ground);
     wall.color.set(world.wall);
     edge.color.set(world.edge);
@@ -492,6 +547,7 @@ export function createRenderer(canvas, game) {
     const sx = S.shake > 0 ? (Math.random() - 0.5) * S.shake * 1.2 : 0, sy = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
     camera.position.set(camX + sx, camH + sy, camD);
     const preview = S.mode === 'menu';
+    if (S.world.garden) garden.update(S.t, S.dist, preview && W > H);
     if (preview) {
       const portrait = W <= H;
       camera.position.set(0, 2.65, portrait ? 11.2 : 6.5);
@@ -526,6 +582,12 @@ export function createRenderer(canvas, game) {
       const u = m.userData;
       u.animate?.(o, S.t + o.v * 6);
       switch (o.kind) {
+        case 'gardenLamp': {
+          const shine = 3.45 + .18*Math.sin(S.t*2.3 + o.v*7);
+          u.halo.scale.set(shine,shine,1);
+          u.pool.position.x = -Math.sign(o.x)*3.05;
+          break;
+        }
         case 'arch': u.vines.forEach((v, i) => { v.rotation.z = Math.sin(S.t * 2.4 + i * 0.9 + o.v * 5) * 0.12; v.rotation.x = Math.sin(S.t * 1.7 + i) * 0.08; }); break;
         case 'pumpkin': u.inner.rotation.x = -(o.roll || 0); break;
         case 'tarvuz': u.inner.rotation.z = -(o.roll || 0); break;
@@ -550,28 +612,22 @@ export function createRenderer(canvas, game) {
   }
 
   function backdrop() {
-    // far hills, a greenhouse dome, the moon and stars; they ignore the fog
+    // The other courses share the distant hills and moon.
     const hills = new THREE.Shape();
     hills.moveTo(-900, -20);
     for (let x = -900; x <= 900; x += 30) hills.lineTo(x, 22 + 16 * Math.sin(x * 0.006 + 1) + 9 * Math.sin(x * 0.019));
     hills.lineTo(900, -20);
-    scene.add(mesh(new THREE.ShapeGeometry(hills), flat('#1b1547', { fog: false }), [0, 0, -520]));
-    const dome = new THREE.Group();
-    dome.add(mesh(new THREE.SphereGeometry(48, 24, 12, 0, TAU, 0, Math.PI / 2), flat('#2a2168', { fog: false })));
-    for (let i = 0; i < 6; i++) dome.add(mesh(new THREE.TorusGeometry(48, 0.6, 4, 40, Math.PI), flat('#4a3d94', { fog: false }), [0, 0, 0], 1, [0, (i / 6) * Math.PI, 0]));
-    dome.add(mesh(BOX, flat('#ffd866', { fog: false }), [-8, 16, 46], [5, 9, 1]), mesh(BOX, flat('#ffd866', { fog: false }), [14, 12, 44], [4, 7, 1]));
-    dome.position.set(-190, 0, -500);
-    scene.add(dome);
+    const ridge = mesh(new THREE.ShapeGeometry(hills), flat('#1b1547', { fog: false }), [0, 0, -520]);
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(), fog: false, depthWrite: false }));
     moon.scale.set(150, 150, 1);
-    moon.position.set(150, 170, -560);
-    scene.add(moon);
+    moon.position.set(99, 106, -560);
+    scene.add(ridge,moon);
     const pts = [];
     for (let i = 0; i < 260; i++) pts.push((Math.random() - 0.5) * 1800, 40 + Math.random() * 620, -600 - Math.random() * 100);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
-    return dome;
+    return [ridge,moon];
   }
 
   resize();
@@ -619,60 +675,29 @@ function moonTexture() {
     g.beginPath(); g.arc(141, 140, 6, 0, 7); g.fill();
   });
 }
-function roadTexture(palette) {
-  // a checkered lawn, 9.4 units wide (one column per lane) and 60 units long (rows of 3 units)
+function roadTexture(world) {
   const t = canvasTex(512, 2048, (g, w, h) => {
-    const cols = 3, rows = 20, cw = w / cols, rh = h / rows;
-    const light = ['#62cf3c', '#5cc937', '#68d443'], dark = ['#47b02c', '#4ab52f', '#43a929'];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const k = (r * 7 + c * 3) % 3;
-        g.fillStyle = palette ? palette[(r+c)%2] : (r+c)%2 ? dark[k] : light[k];
-        g.fillRect(c * cw, r * rh, cw + 1, rh + 1);
-      }
-    }
-    if (palette) {
-      g.fillStyle='rgba(255,255,255,.34)';
-      for (let lane=1;lane<3;lane++) for(let y=0;y<h;y+=64) g.fillRect(lane*cw-2,y,4,30);
-      for(let i=0;i<2500;i++) g.fillRect(rnd()*w,rnd()*h,2+rnd()*4,2);
+    if (world.garden) {
+      gardenRoad(g,w,h);
       return;
     }
-    // soft light patches so the squares do not look flat
-    for (let i = 0; i < 40; i++) {
-      const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 60;
-      const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(210,255,120,0.16)'); gr.addColorStop(1, 'rgba(210,255,120,0)');
-      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // grass strokes
-    for (let i = 0; i < 2600; i++) {
-      const x = rnd() * w, y = rnd() * h;
-      g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(170,240,110,0.3)';
-      g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 5, y - 5 - rnd() * 5); g.stroke();
-    }
-    // clover clumps
-    for (let i = 0; i < 70; i++) {
-      const cx = rnd() * w, cy = rnd() * h, n = 3 + Math.floor(rnd() * 6);
-      for (let j = 0; j < n; j++) {
-        const x = cx + (rnd() - 0.5) * 34, y = cy + (rnd() - 0.5) * 30, r = 4 + rnd() * 3;
-        g.fillStyle = rnd() < 0.5 ? '#2f9a63' : '#38ad70';
-        for (let l = 0; l < 3; l++) { const a = l * 2.09 + rnd(); g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r, 0, 7); g.fill(); }
-        g.fillStyle = 'rgba(190,255,200,0.35)'; g.beginPath(); g.arc(x - 1, y - 2, 1.6, 0, 7); g.fill();
+    const lane = w / 3, row = h / 20;
+    for (let r = 0; r < 20; r++) {
+      for (let c = 0; c < 3; c++) {
+        g.fillStyle = world.road[(r+c)%2];
+        g.fillRect(c*lane,r*row,lane+1,row+1);
       }
     }
-    // tiny flowers
-    for (let i = 0; i < 46; i++) {
-      const x = rnd() * w, y = rnd() * h;
-      g.fillStyle = rnd() < 0.3 ? '#ff5a3c' : '#ffe14d';
-      g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(x - 1, y - 1, 1.1, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.34)';
+    for (let c = 1; c < 3; c++) {
+      for (let y = 0; y < h; y += 64) g.fillRect(c*lane-2,y,4,30);
     }
+    for (let i = 0; i < 2500; i++) g.fillRect(rnd()*w,rnd()*h,2+rnd()*4,2);
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-// fixed random numbers, so the lawn looks the same every time
+// Seeded texture noise for the course surfaces.
 let seed = 7;
 function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
 function stripeTexture() {

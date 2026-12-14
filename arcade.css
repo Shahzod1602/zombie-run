@@ -79,21 +79,74 @@ dialog a { color:var(--green); }
 #content li { overflow-wrap:anywhere; }
 #content li b { margin-left:10px; }
 #hud .round {
+  padding:0;
+  flex:none;
   background:#17152f;
   border-color:#8585aa;
   box-shadow:0 3px 8px #05071284;
 }
+#hud .round svg { display:block; }
 #hud .round:hover { background:#292650; }
+.big:disabled { box-shadow:none; opacity:.7; cursor:wait; }
 
 .telegram-mini-app {
+  --app-height: min(100dvh,var(--tg-viewport-stable-height,100dvh));
   --app-top: max(env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
   --app-right: max(env(safe-area-inset-right,0px),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
   --app-bottom: max(env(safe-area-inset-bottom,0px),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
   --app-left: max(env(safe-area-inset-left,0px),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px)));
   overscroll-behavior: none;
 }
-.telegram-mini-app #menu { inset:var(--app-top) var(--app-right) var(--app-bottom) var(--app-left); }
+.telegram-mini-app #game { height:var(--app-height); }
+.telegram-mini-app #menu { inset:var(--app-top) var(--app-right) auto var(--app-left); height:calc(var(--app-height) - var(--app-top) - var(--app-bottom)); }
 .telegram-mini-app #hud { top:var(--app-top); right:var(--app-right); left:var(--app-left); }
 .telegram-mini-app #hint { top:max(calc(var(--app-top) + 90px),22%); }
-.telegram-mini-app .overlay { padding:calc(var(--app-top) + 16px) calc(var(--app-right) + 16px) calc(var(--app-bottom) + 16px) calc(var(--app-left) + 16px); }
-.telegram-mini-app dialog { max-height:calc(92dvh - var(--app-top) - var(--app-bottom)); }
+.telegram-mini-app .overlay { bottom:auto; height:var(--app-height); padding:calc(var(--app-top) + 16px) calc(var(--app-right) + 16px) calc(var(--app-bottom) + 16px) calc(var(--app-left) + 16px); }
+.telegram-mini-app dialog { max-height:calc(var(--app-height) - 24px - var(--app-top) - var(--app-bottom)); }
+
+#panel[data-kind="leaderboard"] {
+  background:#20142e;
+  border-color:#b6506e;
+}
+#panel[data-kind="leaderboard"] h2 {
+  color:#ffabac;
+  text-shadow:0 2px #7d2949;
+}
+#panel .my-rank {
+  border:1px solid #a94b64;
+  background:#45253d;
+  color:#ffd9b5;
+  padding:10px 12px;
+  border-radius:12px;
+  font-weight:800;
+}
+#panel .score-list { list-style:none; padding:0; margin:14px 0 0; }
+#panel .score-list li {
+  display:grid;
+  grid-template-columns:29px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:10px;
+  margin:6px 0;
+  background:#32203b;
+  border-radius:11px;
+  font-variant-numeric:tabular-nums;
+}
+#panel .score-list li > span:first-child { color:#ffb5b7; }
+#panel .score-list li:first-child { background:#4b293b; }
+#panel .score-list li:first-child > span:first-child,
+#panel .score-list strong { color:#ffdb90; }
+#panel .score-list .my-score { outline:1px solid #e17d94; }
+#panel .score-list small { display:block; margin-top:3px; color:#d9bcd2; font-weight:500; }
+#panel[data-kind="leaderboard"] summary { cursor:pointer; font-size:14px; color:#ffd2d7; }
+#panel[data-kind="leaderboard"] form { margin-top:8px; }
+#panel[data-kind="leaderboard"] input {
+  display:block;
+  width:100%;
+  font:inherit;
+  color:inherit;
+  background:#170e25;
+  border:1px solid #ad6780;
+  border-radius:12px;
+  padding:10px;
+}

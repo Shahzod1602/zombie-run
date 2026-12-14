@@ -56,9 +56,9 @@ The game adjusts the pace based on recent runs and gives tips after each attempt
 
 ## Leaderboard
 
-Your best and recent runs are saved locally. The community board displays the ten highest self-reported distances from the latest 500 open GitHub issues, keeping each account’s best score. It does not verify gameplay.
+The Telegram Mini App sends your best distance to the online board automatically. The board shows the top 20 players and their best courses. Open **Leaderboard** to see your rank and change your public nickname. Players start with a generated nickname.
 
-To participate, select **Leaderboard** after a run, then **Share my best on GitHub**. This opens a prefilled form. Check the distance and submit it on GitHub to make your username and score public. Close your issue to remove that entry. Reading the board requires no sign-in.
+The [score service](server/scores.mjs) verifies Telegram’s signed identity, then stores the best score, its course, and the nickname. Public results omit Telegram profile data. The game client reports distances. Web players can view the board and open Telegram to enter it.
 
 ## Project files
 

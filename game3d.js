@@ -1,7 +1,7 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
-import { communityScores, scoreLink } from './leaderboard.js';
+import { communityScores, saveOnlineScore } from './leaderboard.js';
 import { worlds, legacyWorldIds } from './worlds.js';
 import { connectTelegram } from './telegram.js';
 import { createRenderer } from './render3d.js';
@@ -463,6 +463,7 @@ function hud() {
 }
 
 function start() {
+  if (!DEBUG && S.mode === 'menu' && view?.runnerState() !== 'ready' && view?.runnerState() !== 'fallback') return;
   document.activeElement?.blur();
   reset();
   S.mode = 'play';
@@ -476,11 +477,15 @@ function start() {
 
 function gameOver() {
   S.mode = 'over';
+  $('hud').classList.add('hidden');
   syncMusic();
   const m = S.final;
   const record = m > store.best;
   const paceBefore = S.pace;
-  store.best = Math.max(store.best, m);
+  if (record) {
+    store.best = m;
+    store.bestCourse = S.world.id;
+  }
   const had = unlocked();
   store.brains += S.brains;
   store.coins += S.coins;
@@ -490,6 +495,8 @@ function gameOver() {
   store.runs = [...store.runs, m].slice(-8);
   if (S.cause) store.deaths[S.cause] = (store.deaths[S.cause] || 0) + 1;
   writeStore();
+
+  if (record) publishBest().catch(() => {});
 
   $('hint').classList.add('hidden');
   $('overCause').textContent = CAUSE[S.cause] || 'Run ended';
@@ -518,6 +525,7 @@ function gameOver() {
 
 function setPause(on) {
   if (on && S.mode === 'play') { S.mode = 'pause'; $('pause').classList.remove('hidden'); } else if (!on && S.mode === 'pause') { S.mode = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
+  if (S.mode === 'pause' || S.mode === 'play') $('hud').classList.toggle('hidden',S.mode === 'pause');
   syncMusic();
 }
 
@@ -529,6 +537,7 @@ function syncSound() {
 }
 const panel = $('panel'), content = $('content');
 function openPanel(title) {
+  delete panel.dataset.kind;
   $('panelTitle').textContent = title;
   content.replaceChildren();
   if (!panel.open) panel.showModal();
@@ -558,10 +567,17 @@ $('settings').onclick = () => {
 function syncMenu() {
   const c = CH();
   $('btnChar').textContent = c.name;
-  $('charInfo').textContent = c.about;
+  syncRunnerPreview();
   $('menuBest').textContent = 'Best  ·  '+store.best+' m';
   $('balance').textContent = '◉ '+store.coins+' coins';
   $('map').textContent = 'Map  ·  '+S.world.name;
+}
+function syncRunnerPreview() {
+  const status = view?.runnerState() || 'loading';
+  const loading = status === 'loading';
+  const label = loading ? 'Loading 3D model…' : status === 'fallback' ? 'Basic model · 3D file unavailable' : CH().about;
+  if ($('charInfo').textContent !== label) $('charInfo').textContent = label;
+  if ($('btnStart').disabled !== loading) $('btnStart').disabled = loading;
 }
 function cycleMap(delta) {
   store.world = worlds[(worlds.indexOf(S.world) + delta + worlds.length) % worlds.length].id;
@@ -606,38 +622,90 @@ function shop() {
   EXTRAS.forEach(skin => item(skin,skin.id));
 }
 $('shop').onclick = shop;
+async function publishBest(name) {
+  const data = globalThis.Telegram?.WebApp?.initData;
+  if (!telegram || DEBUG || !data || store.best < 1) return null;
+  return saveOnlineScore({data, meters:store.best, course:store.bestCourse || 'legacy', name});
+}
+
 $('ranks').onclick = async () => {
   openPanel('Leaderboard');
-  line('Your best · '+store.best+' m');
-  if (store.runs.length) line('Recent runs · '+store.runs.slice(-5).reverse().map(m=>m+' m').join(' / '));
-  line('Community top 10','h3');
-  const status = line('Loading scores…');
-  const list = line('','ol');
-  line('Scores are self-reported. Submitting opens a public GitHub issue under your username. Review it before posting.');
-  if (store.best > 0 && !DEBUG) {
-    const link = line('Share my best on GitHub ↗','a');
-    link.href = scoreLink(store.best);
+  panel.dataset.kind = 'leaderboard';
+  const status = line('Loading player scores…');
+  status.setAttribute('role','status');
+  if (store.best) line('Your best on this device · '+store.best+' m');
+  if (telegram) line('Your best run is posted automatically under a nickname.');
+  else {
+    const link = line('Play in Telegram to join the rankings ↗','a');
+    link.href = 'https://t.me/ZombieRunArcadeBot?startapp';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.addEventListener('click', event => {
-      if (telegram) {
-        event.preventDefault();
-        telegram.openLink(link.href);
-      }
-    });
   }
+  let player;
+  let scores;
   try {
-    const scores = await communityScores();
-    status.textContent = scores.length ? '' : 'No public scores yet.';
-    for (const [name,meters] of scores) {
-      const row = document.createElement('li');
-      const distance = document.createElement('b');
-      distance.textContent = meters+' m';
-      row.append(distance,name);
-      list.append(row);
-    }
+    player = await publishBest().catch(error => {
+      status.textContent = error.message;
+      return null;
+    });
+    scores = await communityScores();
   } catch {
-    status.textContent = 'Community scores are unavailable. Try again later.';
+    status.textContent = 'Player scores are unavailable. Please try again.';
+    return;
+  }
+  if (!status.isConnected) return;
+  if (!scores.length) {
+    status.textContent = 'No ranked runs yet. Finish a run in Telegram to join.';
+    return;
+  }
+  if (status.textContent === 'Loading player scores…') status.remove();
+  if (player) {
+    const standing = line('#'+player.rank+' · '+player.name+' · '+player.meters+' m');
+    standing.className = 'my-rank';
+    const details = line('','details');
+    const label = document.createElement('summary');
+    label.textContent = 'Change public nickname';
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.value = player.name;
+    input.maxLength = 20;
+    input.required = true;
+    input.setAttribute('aria-label','Public nickname');
+    const button = document.createElement('button');
+    button.textContent = 'Save';
+    const message = document.createElement('p');
+    message.setAttribute('role','status');
+    form.append(input,button,message);
+    details.append(label,form);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      button.disabled = true;
+      try {
+        await publishBest(input.value.trim());
+        if (details.isConnected && panel.open) $('ranks').click();
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+  const list = line('','ol');
+  list.className = 'score-list';
+  for (const entry of scores) {
+    const row = document.createElement('li');
+    const rank = document.createElement('span');
+    const runner = document.createElement('span');
+    const course = document.createElement('small');
+    const distance = document.createElement('strong');
+    rank.textContent = entry.rank;
+    runner.textContent = entry.name;
+    course.textContent = entry.course;
+    distance.textContent = entry.meters+' m';
+    runner.append(course);
+    row.append(rank,runner,distance);
+    if (entry.id === player?.id) row.classList.add('my-score');
+    list.append(row);
   }
 };
 function selectRunner(runner) {
@@ -719,6 +787,7 @@ function frame(now) {
   acc += Math.min(0.05, (now - last) / 1000); last = now;
   while (acc >= STEP) { update(STEP); acc -= STEP; }
   telegram?.setState(S.mode, panel.open);
+  if (S.mode === 'menu') syncRunnerPreview();
   draw();
   requestAnimationFrame(frame);
 }
@@ -744,6 +813,7 @@ if (view) {
       else if (S.mode === 'over') $('btnMenu').click();
     },
   });
+  publishBest().catch(() => {});
   requestAnimationFrame(frame);
 }
 

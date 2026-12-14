@@ -16,6 +16,24 @@ export function createRenderer(canvas, game) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 
+  const runners = new Map();
+  const runnerStates = new Map();
+  function prepareRunner(id) {
+    if (runnerStates.has(id)) return;
+    runnerStates.set(id,'loading');
+    const load = id === 'athlete' ? loadAthlete() : loadRunner(id);
+    load.then(model => {
+      runners.set(id,model);
+      P.root.add(model.root);
+      runnerStates.set(id,'ready');
+    }).catch(error => {
+      runnerStates.set(id,'fallback');
+      console.warn('Using fallback runner',error);
+    });
+  }
+  // Start on the selected character before requesting the plant textures.
+  prepareRunner(game.charId());
+
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 900);
   scene.fog = new THREE.Fog('#4a3a8a', 70, 235);
@@ -348,16 +366,6 @@ export function createRenderer(canvas, game) {
   // ---------- the runner ----------
   const P = buildPlayer();
   scene.add(P.root);
-  const runners = new Map();
-  function addRunner(id, load) {
-    load().then(model => {
-      runners.set(id, model);
-      P.root.add(model.root);
-    }).catch(error => console.warn('Using fallback runner', error));
-  }
-  addRunner('bek', loadRunner);
-  addRunner('athlete', loadAthlete);
-  addRunner('football', () => loadRunner('football'));
 
   function buildPlayer() {
     const skin = toon('#a4d86c'), skinD = toon('#7fb44d'), pants = toon('#3f4d7d'), dark = toon('#241b3a');
@@ -428,7 +436,8 @@ export function createRenderer(canvas, game) {
     const [a, b] = game.shirt();
     P.shirt.color.set(a); P.shirtD.color.set(b);
     const id = game.charId();
-    P.body.visible = !runners.has(id);
+    prepareRunner(id);
+    P.body.visible = runnerStates.get(id) === 'fallback';
     for (const [key, runner] of runners) {
       runner.root.visible = key === id;
       if (runner.root.visible) runner.pose(S, a);
@@ -695,6 +704,7 @@ export function createRenderer(canvas, game) {
   resize();
   return {
     resize, draw,
+    runnerState: () => runnerStates.get(game.charId()) || 'loading',
     stats: () => ({ children: scene.children.length, live: live.size, calls: renderer.info.render.calls, pooled: Object.values(pools).reduce((a, p) => a + p.length, 0) }),
   };
 }

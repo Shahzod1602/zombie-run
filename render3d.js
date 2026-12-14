@@ -355,9 +355,11 @@ export function createRenderer(canvas, game) {
     const preview = S.mode === 'menu';
     P.root.position.set(S.x, S.y, 0);
     P.root.rotation.y = preview ? Math.PI - .24 + .1*Math.sin(S.t*1.4) : 0;
-    P.root.rotation.x = preview ? 0 : air ? .06 * Math.sign(S.vy) : 0;
+    P.root.rotation.x = air ? .085 * Math.tanh(S.vy/10) : 0;
+    const compression = !air && !sliding ? .07*Math.sin(Math.PI*S.land/.16) : 0;
+    P.root.scale.set(1+compression*.45,1-compression,1);
     P.root.visible = !(S.inv > 0 && Math.floor(S.t * 18) % 2);
-    P.root.rotation.z = (S.lane * LANE - S.x) * 0.06;
+    P.root.rotation.z = (S.x - S.lane * LANE) * .055;
     const [a, b] = game.shirt();
     P.shirt.color.set(a); P.shirtD.color.set(b);
     const id = game.charId();
@@ -479,7 +481,7 @@ export function createRenderer(canvas, game) {
     const preview = S.mode === 'menu';
     if (preview) {
       const portrait = W <= H;
-      camera.position.set(0, 2.65, portrait ? 10.5 : 6.5);
+      camera.position.set(0, 2.65, portrait ? 11.2 : 6.5);
       camera.lookAt(0, 1.95, 0);
       camera.setViewOffset(W,H,portrait ? 0 : -W*.21, H*(portrait ? .14 : .045), W,H);
     } else {

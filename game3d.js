@@ -99,7 +99,7 @@ function weakKind() {
 }
 
 // ---------- state ----------
-const S = { mode: 'menu', t: 0, x: 0, lane: 0, y: 0, vy: 0, slide: 0, run: 0, dist: 0, speed: 16, shake: 0 };
+const S = { slideDuration: SLIDE_T, mode: 'menu', t: 0, x: 0, lane: 0, y: 0, vy: 0, slide: 0, run: 0, dist: 0, speed: 16, shake: 0 };
 let objs = [];
 let parts = [];
 const shots = [];
@@ -110,7 +110,7 @@ const isShot = k => k === 'seed' || k === 'peaShot' || k === 'iceShot';
 
 function reset() {
   Object.assign(S, {
-    t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, fast: false, wantSlide: false, jumpBuf: 0, dbl: false, run: 0, final: 0,
+    t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, dbl: false, run: 0, final: 0,
     freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
     rows: 0, rowZ: 75, lastPumpkin: true, decoZ: NEAR, decoN: 0, combo: 0, comboT: 0,
     pace: paceFor(), weak: weakKind(), tutorial: store.runs.length < 2, nextPower: 160 + Math.random() * 120,
@@ -299,10 +299,11 @@ function update(dt) {
     move = S.speed * dt;
     S.run += dt * (8 + S.speed * 0.2);
     S.x += (S.lane * LANE - S.x) * Math.min(1, dt * 16);
+    S.land = Math.max(0,S.land-dt);
     if (S.y > 0) {
       S.vy -= GRAV * dt * (S.fast ? 2.6 : 1); S.y += S.vy * dt;
       if (S.y <= 0) {
-        S.y = 0; S.vy = 0; S.fast = false; S.dbl = false; dust(S.x, 0.3, 5);
+        S.land = .16; S.y = 0; S.vy = 0; S.fast = false; S.dbl = false; dust(S.x, 0.3, 5);
         if (S.jumpBuf > 0) jump(); else if (S.wantSlide) { S.wantSlide = false; S.slide = SLIDE_T; }
       }
     }

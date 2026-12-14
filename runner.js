@@ -67,6 +67,7 @@ export async function loadRunner(id = 'bek') {
   root.rotation.y = Math.PI;
   root.scale.set(football ? 3.36 : 3.8, 3.8, 3.8);
   function pose(state, shirt) {
+    const glide = slideBlend(state);
     tint.set(shirt);
     const {run,slide,y,mode,deadT} = state;
     const dying = mode === 'dying' || mode === 'over';
@@ -83,18 +84,18 @@ export async function loadRunner(id = 'bek') {
       arm.rotation.x = sliding ? -.85 : dying ? 0 : -.28+.28*phase*stride;
     }
     if (football) {
-      const lean = sliding ? -1.53 : dying ? -Math.min(1.4,deadT*5) : 0;
+      const lean = sliding ? -1.53*glide : dying ? -Math.min(1.4,deadT*5) : 0;
       mesh.rotation.x = lean;
       mesh.rotation.y = lean ? 0 : .09*stride;
-      mesh.scale.z = lean ? .9 : 1;
-      mesh.position.y = lean ? .13 : air ? 0 : .04*Math.abs(stride);
-      mesh.position.z = lean ? .48 : 0;
+      mesh.scale.z = 1-.1*glide;
+      mesh.position.y = sliding ? .13*glide : dying ? .13 : air ? 0 : .04*Math.abs(stride);
+      mesh.position.z = sliding ? .48*glide : dying ? .48 : 0;
       return;
     }
     neck.rotation.y = .07*stride;
-    mesh.rotation.x = sliding ? 1.18 : dying ? Math.min(1.28,deadT*5) : 0;
-    mesh.position.y = sliding ? .20 : dying ? .24*Math.sin(mesh.rotation.x) : air ? 0 : .025*Math.abs(stride);
-    mesh.position.z = sliding ? -.52 : 0;
+    mesh.rotation.x = sliding ? 1.18*glide : dying ? Math.min(1.28,deadT*5) : 0;
+    mesh.position.y = sliding ? .20*glide : dying ? .24*Math.sin(mesh.rotation.x) : air ? 0 : .025*Math.abs(stride);
+    mesh.position.z = -.52*glide;
   }
   return {root,pose};
 }
@@ -158,6 +159,7 @@ export async function loadAthlete() {
   root.scale.setScalar(5);
   root.add(mesh);
   function pose(state, shirt) {
+    const glide = slideBlend(state);
     jersey.set(shirt);
     const down = state.mode==='dying' || state.mode==='over';
     const slide = !down && state.slide>0;
@@ -171,11 +173,11 @@ export async function loadAthlete() {
     calf.rotation.x = -.35+.66*Math.max(0,-bend);
     heel.rotation.x = .74;
     arm.rotation.x = -.48+.39*swing;
-    const lean = slide ? -1.44 : down ? -Math.min(1.42,state.deadT*5) : 0;
+    const lean = slide ? -1.44*glide : down ? -Math.min(1.42,state.deadT*5) : 0;
     mesh.rotation.x = lean;
-    mesh.scale.z = lean ? .36 : 1;
-    mesh.position.y = lean ? .131 : .036+.005*Math.abs(swing);
-    mesh.position.z = lean ? .36 : .17;
+    mesh.scale.z = down ? .36 : 1-.64*glide;
+    mesh.position.y = slide ? .036+.095*glide : down ? .131 : .036+.005*Math.abs(swing);
+    mesh.position.z = down ? .36 : .17+.19*glide;
   }
   return {root,pose};
 }
@@ -209,4 +211,9 @@ function jacketTint(material) {
       totalEmissiveRadiance=cloth*.65;`);
   };
   return tint;
+}
+
+// Ease into and out of the slide without changing collision timing.
+function slideBlend(state) {
+  return T.MathUtils.smoothstep(Math.min(state.slide, state.slideDuration-state.slide), 0, .085);
 }

@@ -2,7 +2,7 @@
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
 import { communityScores, scoreLink } from './leaderboard.js';
-import { worlds } from './worlds.js';
+import { worlds, legacyWorldIds } from './worlds.js';
 import { createRenderer } from './render3d.js';
 
 const cv = document.getElementById('game');
@@ -83,7 +83,7 @@ const EXTRAS = [
 ];
 
 // ---------- saved progress and the "coach" (adapts the game to the player) ----------
-const store = Object.assign({ world:0, coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 'bek' }, readStore());
+const store = Object.assign({ world:worlds[0].id, coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 'bek' }, readStore());
 function readStore() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function writeStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* storage may be unavailable */ } }
 
@@ -91,10 +91,13 @@ function writeStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); 
 const retiredRunnerPrices = new Map([['bobo', 120], ['lola', 250]]);
 const retiredPurchases = [...retiredRunnerPrices].filter(([id]) => store.owned.includes(id));
 const currentRunner = CH().id;
-if (retiredPurchases.length || store.char !== currentRunner) {
+const savedWorldId = Number.isInteger(store.world) ? legacyWorldIds[store.world] : store.world;
+const currentWorldId = worlds.find(world => world.id === savedWorldId)?.id ?? worlds[0].id;
+if (retiredPurchases.length || store.char !== currentRunner || store.world !== currentWorldId) {
   for (const [, price] of retiredPurchases) store.coins += price;
   store.owned = store.owned.filter(id => !retiredRunnerPrices.has(id));
   store.char = currentRunner;
+  store.world = currentWorldId;
   writeStore();
 }
 
@@ -125,7 +128,7 @@ const isShot = k => k === 'seed' || k === 'peaShot' || k === 'iceShot';
 function reset() {
   Object.assign(S, {
     t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, run: 0, final: 0,
-    world:worlds[store.world] || worlds[0], coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: false, magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
+    world:worlds.find(world => world.id === store.world) || worlds[0], coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: false, magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
     rows: 0, rowZ: 75, lastPumpkin: true, decoZ: NEAR, decoN: 0, combo: 0, comboT: 0,
     pace: paceFor(), weak: weakKind(), tutorial: store.runs.length < 2, nextPower: 160 + Math.random() * 120,
   });
@@ -232,7 +235,7 @@ function spawnDeco() {
   const z = S.decoZ;
   S.decoN++;
   if (S.decoN % 2 === 0) {
-    const kind = S.world.garden ? 'gardenLamp' : 'lamp';
+    const kind = S.world.garden === 'day' ? 'dayPlanter' : S.world.garden ? 'gardenLamp' : 'lamp';
     const side = S.decoN % 4 === 0 ? -1 : 1;
     objs.push({kind,x:side*5.3,z,v:(S.decoN%13)/13,deco:true});
   }
@@ -240,8 +243,9 @@ function spawnDeco() {
   for (let i = 0; i < n; i++) {
     const roll = Math.random();
     const kind = S.world.props ? S.world.props[Math.floor(roll*S.world.props.length)]
+      : S.world.garden === 'day' ? (roll < .53 ? 'dayTree' : 'dayBed')
       : roll < .51 ? 'tree' : roll < .76 ? 'gardenBed' : 'shroom';
-    const x = kind === 'gardenBed' ? 8.5 + Math.random()*4 : 9.5 + Math.random()*9;
+    const x = kind.endsWith('Bed') ? 8.5 + Math.random()*4 : 9.5 + Math.random()*9;
     objs.push({kind,x:(Math.random() < .5 ? -1 : 1)*x,z:z + Math.random()*10,v:Math.random(),deco:true});
   }
   S.decoZ += 14;
@@ -558,7 +562,7 @@ function syncMenu() {
   $('map').textContent = 'Map  ·  '+S.world.name;
 }
 function cycleMap(delta) {
-  store.world = (worlds.indexOf(S.world) + delta + worlds.length) % worlds.length;
+  store.world = worlds[(worlds.indexOf(S.world) + delta + worlds.length) % worlds.length].id;
   writeStore();
   reset();
   syncMenu();

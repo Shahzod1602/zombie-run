@@ -60,6 +60,15 @@ export function createRenderer(canvas, game) {
   const glowTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
   const shadowTex = radialTexture([[0, 'rgba(0,0,0,0.75)'], [0.6, 'rgba(0,0,0,0.35)'], [1, 'rgba(0,0,0,0)']]);
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.55 });
+  const maxDecoShadows = 96;
+  const decoShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2),shadowMat,maxDecoShadows);
+  decoShadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  decoShadows.count = 0;
+  decoShadows.frustumCulled = false;
+  decoShadows.renderOrder = -1;
+  const shadowTransform = new THREE.Object3D();
+  shadowTransform.rotation.x = -Math.PI/2;
+  scene.add(decoShadows);
   const glowMats = new Map();
   const glowMat = (color, opacity) => cached(glowMats, color + opacity, () => new THREE.SpriteMaterial({
     map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -272,10 +281,31 @@ export function createRenderer(canvas, game) {
       return lamp;
     },
 
-    gardenBed() {
+    dayPlanter() {
+      const clay = toon('#b57951');
+      const foliage = toon('#477f47');
+      const pot = group(mesh(CYL,clay,[0,.42,0],[.54,.84,.54]),mesh(CYL,clay,[0,.81,0],[.65,.15,.65]));
+      for (const [x,z,y] of [[.31,.16,1.16],[-.31,.18,1.24],[-.15,-.28,1.48],[.21,-.22,1.33],[0,.05,1.65]]) {
+        pot.add(mesh(SPH_LO,foliage,[x,.81,z],[.31,.31,.29]));
+        pot.add(mesh(CYL,foliage,[x,(.82+y)/2,z],[.025,y-.82,.025]));
+        pot.add(mesh(SPH_LO,flat('#ffd578'),[x,y,z],[.135,.09,.12]));
+      }
+      return pot;
+    },
+
+    gardenBed: () => gardenBed(false),
+    dayBed: () => gardenBed(true),
+    dayTree: () => gardenTree(true),
+    tree: () => gardenTree(false),
+    ...landmarks({mesh,group,flat,toon,BOX,CYL,CONE,SPH}),
+    shroomA: () => shroom('#7fe9ff'),
+    shroomB: () => shroom('#c77dff'),
+  };
+
+  function gardenBed(daylight) {
       const bed = group();
-      const leaves = [toon('#336456'),toon('#497c58')];
-      const blossom = flat('#b59cc9');
+      const leaves = daylight ? [toon('#629447'),toon('#86aa4c')] : [toon('#336456'),toon('#497c58')];
+      const blossom = flat(daylight ? '#f4b3aa' : '#b59cc9');
       for (let i = 0; i < 9; i++) {
         const a = i*TAU/9;
         bed.add(mesh(SPH_LO,leaves[i%2],[1.04*Math.cos(a),.30,1.35*Math.sin(a)],[.68,.38,.94],[0,a,0]));
@@ -285,20 +315,16 @@ export function createRenderer(canvas, game) {
         bed.add(mesh(SPH_LO,blossom,[x,y,z],[.14,.3,.14]));
       }
       return bed;
-    },
+  }
 
-    ...landmarks({mesh,group,flat,toon,BOX,CYL,CONE,SPH}),
-    tree() {
-      return group(
-        mesh(CYL, toon('#241a44'), [0, 1.6, 0], [0.3, 3.2, 0.3]),
-        mesh(SPH, toon('#143a33'), [-1.1, 3.7, 0], 1.5), mesh(SPH, toon('#143a33'), [1.1, 3.9, -0.3], 1.6),
-        mesh(SPH, toon('#1a4a3d'), [0, 4.9, 0], 1.9),
-      );
-    },
-
-    shroomA: () => shroom('#7fe9ff'),
-    shroomB: () => shroom('#c77dff'),
-  };
+  function gardenTree(daylight) {
+    const leaves = toon(daylight ? '#549457' : '#143a33');
+    return group(
+      mesh(CYL, toon(daylight ? '#805d42' : '#302745'), [0, 1.6, 0], [0.3, 3.2, 0.3]),
+      mesh(SPH, leaves, [-1.1, 3.7, 0], 1.5), mesh(SPH, leaves, [1.1, 3.9, -0.3], 1.6),
+      mesh(SPH, toon(daylight ? '#73ac59' : '#1a4a3d'), [0, 4.9, 0], 1.9),
+    );
+  }
 
   function shroom(color) {
     const cap = G('cap', () => new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2));
@@ -457,11 +483,16 @@ export function createRenderer(canvas, game) {
     }
     currentWorld = world;
     const isGarden = !!world.garden;
+    const daylight = world.garden === 'day';
     garden.root.visible = gardenRim.visible = isGarden;
-    for (const element of defaultBackdrop) element.visible = !isGarden;
-    hemisphere.color.set(isGarden ? '#a8d8e8' : '#9d8ce0');
-    hemisphere.groundColor.set(isGarden ? '#254738' : '#1d3b2c');
-    scene.fog.near = isGarden ? 49 : 70;
+    if (isGarden) garden.setDaylight(daylight);
+    defaultBackdrop.setWorld(world);
+    hemisphere.color.set(daylight ? '#d1e9ff' : isGarden ? '#a8d8e8' : '#9d8ce0');
+    hemisphere.groundColor.set(daylight ? '#869458' : isGarden ? '#254738' : '#1d3b2c');
+    hemisphere.intensity = daylight ? 1.98 : 1.7;
+    moonLight.color.set(daylight ? '#fff0c5' : '#d8deff');
+    gardenRim.color.set(daylight ? '#fff6d6' : '#8bddeb');
+    scene.fog.near = world.garden === 'night' ? 49 : 70;
     scene.fog.far = isGarden ? 200 : 235;
     scene.fog.color.set(world.sky[3]);
     road.material.color.set(isGarden ? '#f0ffe7' : '#e8ffe0');
@@ -503,7 +534,12 @@ export function createRenderer(canvas, game) {
     const m = (pools[key] ||= []).pop() || bake(BUILD[key](o));
     m.userData.key = key;
     m.scale.setScalar(SIZE[key] || 1);
-    if (o.kind === 'tree' || S.world.props?.includes(o.kind)) m.scale.set(1, 0.85 + o.v * 0.55, 1);
+    if (o.deco && !key.endsWith('Lamp') && key !== 'lamp' && !m.userData.footprint) {
+      m.position.set(0,0,0);
+      const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+      m.userData.footprint = [size.x*.51+.42,size.z*.52+.42];
+    }
+    if (o.kind === 'tree' || o.kind === 'dayTree' || S.world.props?.includes(o.kind)) m.scale.set(1, 0.85 + o.v * 0.55, 1);
     scene.add(m); live.add(m);
     o.__m = m; m.userData.obj = o;
     return m;
@@ -573,6 +609,7 @@ export function createRenderer(canvas, game) {
     bushes.instanceMatrix.needsUpdate = true;
     bushes.instanceColor.needsUpdate = true;
 
+    let shadowCount = 0;
     for (const o of game.objs()) {
       if (preview && (!o.deco || o.z < 9)) continue;
       const m = meshFor(o);
@@ -580,6 +617,13 @@ export function createRenderer(canvas, game) {
       m.visible = o.z > NEAR - 1;
       m.position.set(o.x, o.y || 0, -o.z);
       const u = m.userData;
+      if (u.footprint && m.visible && o.z < 130 && shadowCount < maxDecoShadows) {
+        const [width,depth] = u.footprint;
+        shadowTransform.position.set(o.x+.44,.038,-o.z-.55);
+        shadowTransform.scale.set(width,depth,1);
+        shadowTransform.updateMatrix();
+        decoShadows.setMatrixAt(shadowCount++,shadowTransform.matrix);
+      }
       u.animate?.(o, S.t + o.v * 6);
       switch (o.kind) {
         case 'gardenLamp': {
@@ -599,6 +643,8 @@ export function createRenderer(canvas, game) {
         default: break;
       }
     }
+    decoShadows.count = shadowCount;
+    decoShadows.instanceMatrix.needsUpdate = true;
     for (const m of live) {
       if (m.userData.f === frame) continue;
       scene.remove(m); live.delete(m);
@@ -612,22 +658,38 @@ export function createRenderer(canvas, game) {
   }
 
   function backdrop() {
-    // The other courses share the distant hills and moon.
-    const hills = new THREE.Shape();
-    hills.moveTo(-900, -20);
-    for (let x = -900; x <= 900; x += 30) hills.lineTo(x, 22 + 16 * Math.sin(x * 0.006 + 1) + 9 * Math.sin(x * 0.019));
-    hills.lineTo(900, -20);
-    const ridge = mesh(new THREE.ShapeGeometry(hills), flat('#1b1547', { fog: false }), [0, 0, -520]);
+    const ridges = [0,1].map(layer => {
+      const hills = new THREE.Shape();
+      hills.moveTo(-850,-24);
+      for (let x=-850; x<=850; x+=14) {
+        const elevation = 25 + layer*10 + 19*Math.cos(x*.0076+layer*1.57) + 6*Math.cos(x*.027-layer);
+        hills.lineTo(x,elevation);
+      }
+      hills.lineTo(850,-24);
+      const material = new THREE.MeshBasicMaterial({fog:false});
+      return mesh(new THREE.ShapeGeometry(hills),material,[0,0,-430-layer*128]);
+    });
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(), fog: false, depthWrite: false }));
     moon.scale.set(150, 150, 1);
     moon.position.set(99, 106, -560);
-    scene.add(ridge,moon);
+    scene.add(...ridges,moon);
     const pts = [];
     for (let i = 0; i < 260; i++) pts.push((Math.random() - 0.5) * 1800, 40 + Math.random() * 620, -600 - Math.random() * 100);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
-    return [ridge,moon];
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: .72 }));
+    scene.add(stars);
+    return {
+      setWorld(world) {
+        ridges.forEach((ridge,i) => {
+          ridge.visible = !!world.horizon;
+          if (world.horizon) ridge.material.color.set(world.horizon[i]);
+          ridge.scale.y = world.id === 'snow-city' ? 2.25 : world.id === 'lava-ridge' ? 1.55 : 1;
+        });
+        moon.visible = world.id === 'ghost-yard';
+        stars.visible = world.garden === 'night' || world.id === 'ghost-yard' || world.id === 'lava-ridge';
+      },
+    };
   }
 
   resize();
@@ -678,7 +740,7 @@ function moonTexture() {
 function roadTexture(world) {
   const t = canvasTex(512, 2048, (g, w, h) => {
     if (world.garden) {
-      gardenRoad(g,w,h);
+      gardenRoad(g,w,h,world.garden === 'day');
       return;
     }
     const lane = w / 3, row = h / 20;

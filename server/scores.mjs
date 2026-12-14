@@ -26,7 +26,12 @@ export async function telegramPlayer(data, {botId=BOT_ID,key=hexBytes(TELEGRAM_P
   if (!await crypto.subtle.verify('Ed25519',publicKey,signed,new TextEncoder().encode(message))) return null;
   try {
     const player = JSON.parse(fields.get('user'));
-    return Number.isSafeInteger(player?.id) && player.id > 0 ? player.id : null;
+    if (!Number.isSafeInteger(player?.id) || player.id < 1) return null;
+    const name = typeof player.first_name === 'string'
+      ? player.first_name.normalize('NFC').replace(/\p{Bidi_Control}/gu,'').replace(/[\s\p{Cc}]+/gu,' ').trim()
+      : '';
+    const firstName = Array.from(name).slice(0,32).join('').trim();
+    return {id:player.id, firstName: /[\p{L}\p{N}\p{S}]/u.test(firstName) ? firstName : null};
   } catch {
     return null;
   }
@@ -54,8 +59,9 @@ async function submit(request, db) {
   if (raw.length > 12000) return json({error:'Request too large'},413,GAME_ORIGIN);
   let input;
   try { input = JSON.parse(raw); } catch { return json({error:'Invalid request'},400,GAME_ORIGIN); }
-  const id = await telegramPlayer(input?.data);
-  if (!id) return json({error:'Open the game in Telegram again'},401,GAME_ORIGIN);
+  const identity = await telegramPlayer(input?.data);
+  if (!identity) return json({error:'Open the game in Telegram again'},401,GAME_ORIGIN);
+  const {id,firstName} = identity;
 
   const {meters,course} = input;
   if (!Number.isInteger(meters) || meters < 1 || meters > SCORE_LIMIT || !maps.has(course)) {
@@ -69,11 +75,16 @@ async function submit(request, db) {
   await db.prepare(`INSERT INTO game_scores (telegram_id,public_id,nickname,meters,course,achieved_at)
     VALUES (?,?,?,?,?,?)
     ON CONFLICT (telegram_id) DO UPDATE SET
-      nickname = CASE WHEN ? THEN excluded.nickname ELSE game_scores.nickname END,
+      nickname = CASE
+        WHEN ? OR (? AND game_scores.nickname = 'Runner ' || UPPER(SUBSTR(game_scores.public_id,1,6)))
+          THEN excluded.nickname
+        ELSE game_scores.nickname
+      END,
       course = CASE WHEN excluded.meters > game_scores.meters THEN excluded.course ELSE game_scores.course END,
       achieved_at = CASE WHEN excluded.meters > game_scores.meters THEN excluded.achieved_at ELSE game_scores.achieved_at END,
       meters = MAX(game_scores.meters,excluded.meters)
-  `).bind(id,publicId,name ?? 'Runner '+publicId.slice(0,6).toUpperCase(),meters,maps.get(course),Date.now(),name !== null ? 1 : 0).run();
+  `).bind(id,publicId,name ?? firstName ?? 'Runner '+publicId.slice(0,6).toUpperCase(),meters,maps.get(course),
+    Date.now(),name !== null ? 1 : 0,firstName !== null ? 1 : 0).run();
 
   const player = await db.prepare(`SELECT rank,id,name,meters,course FROM
     (SELECT telegram_id, public_id AS id, nickname AS name, meters, course,

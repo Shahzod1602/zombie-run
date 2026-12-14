@@ -21,15 +21,21 @@ export function createRenderer(canvas, game) {
   function prepareRunner(id) {
     if (runnerStates.has(id)) return;
     runnerStates.set(id,'loading');
+    const timeout = setTimeout(() => {
+      runnerStates.set(id,'fallback');
+      game.onRunnerChange?.();
+    },7000);
     const load = id === 'athlete' ? loadAthlete() : loadRunner(id);
     load.then(model => {
       runners.set(id,model);
       P.root.add(model.root);
       runnerStates.set(id,'ready');
+      game.onRunnerChange?.();
     }).catch(error => {
       runnerStates.set(id,'fallback');
       console.warn('Using fallback runner',error);
-    });
+      game.onRunnerChange?.();
+    }).finally(() => clearTimeout(timeout));
   }
   // Start on the selected character before requesting the plant textures.
   prepareRunner(game.charId());
@@ -704,6 +710,7 @@ export function createRenderer(canvas, game) {
   resize();
   return {
     resize, draw,
+    prepareRunner,
     runnerState: () => runnerStates.get(game.charId()) || 'loading',
     stats: () => ({ children: scene.children.length, live: live.size, calls: renderer.info.render.calls, pooled: Object.values(pools).reduce((a, p) => a + p.length, 0) }),
   };

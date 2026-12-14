@@ -1,10 +1,10 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
-import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-3';
+import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-5';
 import { worlds, legacyWorldIds } from './worlds.js';
 import { connectTelegram } from './telegram.js';
-import { createRenderer } from './render3d.js?v=ranked-3';
+import { createRenderer } from './render3d.js?v=ranked-5';
 
 const cv = document.getElementById('game');
 const $ = (id) => document.getElementById(id);
@@ -581,7 +581,7 @@ function syncRunnerPreview() {
   }
   const status = view ? view.runnerState?.() || 'ready' : 'loading';
   const loading = status === 'loading';
-  const label = loading ? 'Loading 3D model…' : status === 'fallback' ? 'Basic model · 3D file unavailable' : CH().about;
+  const label = loading ? 'Preparing 3D runner…' : status === 'fallback' ? 'Basic model · 3D file unavailable' : CH().about;
   if ($('charInfo').textContent !== label) $('charInfo').textContent = label;
   if ($('btnStart').disabled !== loading) $('btnStart').disabled = loading;
 }
@@ -640,7 +640,7 @@ $('ranks').onclick = async () => {
   const status = line('Loading player scores…');
   status.setAttribute('role','status');
   if (store.best) line('Your best on this device · '+store.best+' m');
-  if (globalThis.Telegram?.WebApp?.initData) line('Your best run is posted automatically under a nickname.');
+  if (globalThis.Telegram?.WebApp?.initData) line('Your Telegram first name appears on the public leaderboard. You can choose a nickname.');
   else {
     const link = line('Play in Telegram to join the rankings ↗','a');
     link.href = 'https://t.me/ZombieRunArcadeBot?startapp';
@@ -666,14 +666,18 @@ $('ranks').onclick = async () => {
   }
   if (status.textContent === 'Loading player scores…') status.remove();
   if (player) {
-    const standing = line('#'+player.rank+' · '+player.name+' · '+player.meters+' m');
+    const standing = line('#'+player.rank+' · ');
     standing.className = 'my-rank';
+    const playerName = document.createElement('bdi');
+    playerName.textContent = player.name;
+    standing.append(playerName,' · '+player.meters+' m');
     const details = line('','details');
     const label = document.createElement('summary');
     label.textContent = 'Change public nickname';
     const form = document.createElement('form');
     const input = document.createElement('input');
-    input.value = player.name;
+    if (/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,19}$/u.test(player.name)) input.value = player.name;
+    else input.placeholder = 'Enter a nickname';
     input.maxLength = 20;
     input.required = true;
     input.setAttribute('aria-label','Public nickname');
@@ -702,13 +706,14 @@ $('ranks').onclick = async () => {
     const row = document.createElement('li');
     const rank = document.createElement('span');
     const runner = document.createElement('span');
+    const runnerName = document.createElement('bdi');
     const course = document.createElement('small');
     const distance = document.createElement('strong');
     rank.textContent = entry.rank;
-    runner.textContent = entry.name;
+    runnerName.textContent = entry.name;
     course.textContent = entry.course;
     distance.textContent = entry.meters+' m';
-    runner.append(course);
+    runner.append(runnerName,course);
     row.append(rank,runner,distance);
     if (entry.id === player?.id) row.classList.add('my-score');
     list.append(row);
@@ -716,6 +721,7 @@ $('ranks').onclick = async () => {
 };
 function selectRunner(runner) {
   store.char = runner.id;
+  view?.prepareRunner?.(runner.id);
   writeStore();
   syncMenu();
 }
@@ -789,8 +795,7 @@ addEventListener('resize', resize);
 // ---------- loop ----------
 const STEP = 1 / 120;
 let last = performance.now(), acc = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
+function paintFrame(now) {
   try {
     acc += Math.min(0.05, (now - last) / 1000); last = now;
     while (acc >= STEP) { acc -= STEP; update(STEP); }
@@ -798,7 +803,7 @@ function frame(now) {
     renderFailure = null;
   } catch (error) {
     if (!renderFailure) console.error('Game rendering paused',error);
-    renderFailure = error.name || 'Render error';
+    renderFailure = (error.message || error.name || 'Render error').slice(0,105);
   }
   if (S.mode === 'menu') syncRunnerPreview();
   try {
@@ -808,10 +813,14 @@ function frame(now) {
     telegram = null;
   }
 }
+function frame(now) {
+  requestAnimationFrame(frame);
+  paintFrame(now);
+}
 
 applySkin(); reset(); syncSound(); syncMenu();
 try {
-  view = createRenderer(cv, { S, LANE, NEAR, objs: () => objs, parts: () => parts, charId: () => CH().id, shirt: () => [SHIRT, SHIRT_D] });
+  view = createRenderer(cv, { S, LANE, NEAR, objs: () => objs, parts: () => parts, charId: () => CH().id, shirt: () => [SHIRT, SHIRT_D], onRunnerChange: syncRunnerPreview });
 } catch (err) {
   // no WebGL here: use the flat version of the game
   console.warn('3D is not available, opening the 2D version', err);
@@ -820,6 +829,7 @@ try {
 }
 if (view) {
   resize();
+  paintFrame(performance.now());
   requestAnimationFrame(frame);
   try {
     telegram = connectTelegram({

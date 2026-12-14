@@ -132,6 +132,7 @@ dialog a { color:var(--green); }
   font-variant-numeric:tabular-nums;
 }
 #panel .score-list li > span:first-child { color:#ffb5b7; }
+#panel bdi { overflow-wrap:anywhere; }
 #panel .score-list li:first-child { background:#4b293b; }
 #panel .score-list li:first-child > span:first-child,
 #panel .score-list strong { color:#ffdb90; }

@@ -5,14 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Zombie Run!</title>
 <link rel="stylesheet" href="style.css">
-<style>
-  @media (max-width: 560px) {
-    #hud { padding: 8px; gap: 5px; }
-    .pill { padding: 6px 9px; font-size: 16px; white-space: nowrap; }
-    #hudPower { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); }
-    #hint { top: max(92px, 22%); }
-  }
-</style>
+<link rel="stylesheet" href="arcade.css">
+<link rel="icon" href="data:,">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -35,26 +29,33 @@
 
 <div id="hint" class="hidden"></div>
 
-<div id="menu" class="overlay">
-  <div class="card">
-    <p class="kicker">Escape the Night Garden</p>
-    <h1>ZOMBIE<br>RUN!</h1>
-    <p class="lead">Dodge the plants and collect brains. How far can you run?</p>
-    <button class="big" id="btnStart">Start Run</button>
-    <div class="keys">
-      <span><b>← →</b> switch lanes</span>
-      <span><b>↑</b> jump</span>
-      <span><b>↓</b> slide</span>
+<main id="menu">
+  <header>
+    <span id="menuBest"></span>
+    <span id="balance"></span>
+    <button id="settings" aria-label="Controls and sound">⚙</button>
+  </header>
+  <section class="launch">
+    <h1>ZOMBIE<br><em>RUN!</em></h1>
+    <button id="map" class="map"></button>
+    <button class="big" id="btnStart">▶ &nbsp; Start Run</button>
+    <nav><button id="shop">Shop</button><button id="ranks">Leaderboard</button></nav>
+  </section>
+  <section class="roster">
+    <div class="row">
+      <button id="prev" aria-label="Previous zombie">‹</button>
+      <button id="btnChar" aria-label="Next zombie"></button>
+      <button id="next" aria-label="Next zombie">›</button>
     </div>
-    <p class="small touch-only">Swipe to move, jump or slide.</p>
-    <div class="chips">
-      <button class="chip" id="btnChar"></button>
-      <button class="chip" id="btnSkin"></button>
-    </div>
-    <p class="small" id="charInfo"></p>
-    <p class="small" id="menuBest"></p>
-  </div>
-</div>
+    <div id="charInfo"></div>
+  </section>
+  <footer>← → &nbsp; Switch lanes &nbsp; · &nbsp; ↑ &nbsp; Jump &nbsp; · &nbsp; ↓ &nbsp; Slide &nbsp; · &nbsp; P &nbsp; Pause</footer>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="panelTitle"></h2>
+  <div id="content"></div>
+</dialog>
 
 <div id="over" class="overlay hidden">
   <div class="card">
@@ -80,6 +81,7 @@
   <div class="card">
     <h2>Paused</h2>
     <button class="big" id="btnResume">Resume</button>
+    <button class="chip" id="quit">End Run</button>
   </div>
 </div>
 

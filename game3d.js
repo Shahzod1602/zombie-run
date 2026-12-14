@@ -291,7 +291,7 @@ function update(dt) {
   let move = 0;
 
   if (S.mode === 'menu') {
-    move = 16 * dt; S.run += dt * 9;
+    S.run += dt * 3;
   } else if (S.mode === 'play') {
     const m = S.dist / 3;
     S.freeze = Math.max(0, S.freeze - dt);
@@ -415,6 +415,7 @@ function hud() {
 }
 
 function start() {
+  document.activeElement?.blur();
   reset();
   S.mode = 'play';
   for (const id of ['menu', 'over', 'pause']) $(id).classList.add('hidden');
@@ -436,18 +437,18 @@ function gameOver() {
   if (got > had) store.skin = got - 1;
   applySkin();
   store.runs = [...store.runs, m].slice(-8);
-  store.deaths[S.cause] = (store.deaths[S.cause] || 0) + 1;
+  if (S.cause) store.deaths[S.cause] = (store.deaths[S.cause] || 0) + 1;
   writeStore();
 
   $('hint').classList.add('hidden');
-  $('overCause').textContent = CAUSE[S.cause] || '';
+  $('overCause').textContent = CAUSE[S.cause] || 'Run ended';
   $('overTitle').textContent = record ? 'New Record!' : 'Game Over';
   $('overDist').textContent = `${m} m`;
   $('overBrains').textContent = S.brains;
   $('overBest').textContent = `${store.best} m`;
   $('overBest').classList.toggle('record', record);
   const weak = weakKind();
-  let tip = TIPS[S.cause] || '';
+  let tip = TIPS[S.cause] || 'Follow trails of brains to unlock new shirts.';
   if (weak && weak !== S.cause) tip += ` Watch out for ${NAMES[weak]} too. It ended ${store.deaths[weak]} of your runs.`;
   else if (weak) tip += ` This obstacle has ended ${store.deaths[weak]} of your runs. You’ll see it more often for practice.`;
   $('overTip').textContent = tip;
@@ -472,18 +473,62 @@ function setPause(on) {
 }
 
 function syncSound() { $('btnSound').classList.toggle('off', !store.sound); }
-function syncMenu() {
-  const c = CH(), nc = CHARS[charsOpen()];
-  $('btnChar').textContent = `Zombie · ${c.name}${charsOpen() > 1 ? '  ▸' : ''}`;
-  $('charInfo').textContent = `${c.name} — ${c.about}.` + (nc ? ` Reach ${nc.need} m to unlock ${nc.name}.` : '');
-  const n = unlocked(), next = SKINS[n];
-  $('btnSkin').textContent = `Shirt · ${SKINS[store.skin].name}${n > 1 ? '  ▸' : ''}`;
-  $('menuBest').textContent = [store.best ? `Best · ${store.best} m` : '', `Brains · ${store.brains}`, next ? `Next shirt at ${next.need}` : ''].filter(Boolean).join(' · ');
+const panel = $('panel'), content = $('content');
+function openPanel(title) {
+  $('panelTitle').textContent = title;
+  content.replaceChildren();
+  if (!panel.open) panel.showModal();
 }
+function line(text, tag='p') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  content.append(el);
+  return el;
+}
+function option(text, click, selected=false) {
+  const button = line(text,'button');
+  button.onclick = click;
+  if (selected) button.setAttribute('aria-pressed','true');
+  return button;
+}
+$('close').onclick = () => panel.close();
+$('settings').onclick = () => {
+  openPanel('Controls');
+  line('Switch lanes with ← → or A / D. Jump with ↑ or Space. Slide with ↓ or S. Press P to pause.');
+  line('On a touch screen, swipe in the direction you want to move.');
+  option(store.sound ? 'Sound on' : 'Sound off', () => {
+    $('btnSound').click();
+    $('settings').click();
+  });
+};
+function syncMenu() {
+  const c = CH();
+  $('btnChar').textContent = c.name;
+  $('charInfo').textContent = c.about;
+  $('menuBest').textContent = 'Best  ·  '+store.best+' m';
+  $('balance').textContent = 'Brains  '+store.brains;
+  $('map').textContent = 'Night Garden';
+}
+function cycle(delta) {
+  store.char = CHARS[(CHARS.indexOf(CH()) + delta + charsOpen()) % charsOpen()].id;
+  S.shield = CH().id === 'bobo';
+  writeStore(); syncMenu();
+}
+$('prev').onclick = () => cycle(-1);
+$('next').onclick = $('btnChar').onclick = () => cycle(1);
+$('quit').onclick = () => {
+  S.final = Math.floor(S.dist/3);
+  $('pause').classList.add('hidden');
+  gameOver();
+};
 
 // ---------- input ----------
 const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'slide', s: 'slide' };
 addEventListener('keydown', (e) => {
+  if (panel.open) return;
+  if (S.mode === 'menu' && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault(); cycle(e.key === 'ArrowLeft' ? -1 : 1); return;
+  }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KEYS[k]) e.preventDefault();
   if (e.repeat) return;
@@ -514,8 +559,6 @@ $('btnMenu').onclick = () => {
 $('btnResume').onclick = () => setPause(false);
 $('btnPause').onclick = () => setPause(S.mode === 'play');
 $('btnSound').onclick = () => { store.sound = !store.sound; writeStore(); syncSound(); };
-$('btnChar').onclick = () => { store.char = CHARS[(CHARS.indexOf(CH()) + 1) % charsOpen()].id; writeStore(); syncMenu(); };
-$('btnSkin').onclick = () => { store.skin = (store.skin + 1) % unlocked(); applySkin(); writeStore(); syncMenu(); };
 // if the graphics card drops the 3D view, stop the run instead of playing blind
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setPause(true); });
 cv.addEventListener('webglcontextrestored', () => location.reload());

@@ -352,7 +352,10 @@ export function createRenderer(canvas, game) {
 
   function drawPlayer() {
     const dying = S.mode === 'dying', sliding = S.slide > 0 && !dying, air = S.y > 0.05, p = S.run;
+    const preview = S.mode === 'menu';
     P.root.position.set(S.x, S.y, 0);
+    P.root.rotation.y = preview ? Math.PI - .24 + .1*Math.sin(S.t*1.4) : 0;
+    P.root.rotation.x = preview ? 0 : air ? .06 * Math.sign(S.vy) : 0;
     P.root.visible = !(S.inv > 0 && Math.floor(S.t * 18) % 2);
     P.root.rotation.z = (S.lane * LANE - S.x) * 0.06;
     const [a, b] = game.shirt();
@@ -473,7 +476,16 @@ export function createRenderer(canvas, game) {
     const camX = S.x * 0.5;
     const sx = S.shake > 0 ? (Math.random() - 0.5) * S.shake * 1.2 : 0, sy = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
     camera.position.set(camX + sx, camH + sy, camD);
-    camera.lookAt(camX * 0.9, 0.9, -26);
+    const preview = S.mode === 'menu';
+    if (preview) {
+      const portrait = W <= H;
+      camera.position.set(0, 2.65, portrait ? 10.5 : 6.5);
+      camera.lookAt(0, 1.95, 0);
+      camera.setViewOffset(W,H,portrait ? 0 : -W*.21, H*(portrait ? .14 : .045), W,H);
+    } else {
+      if (camera.view?.enabled) camera.clearViewOffset();
+      camera.lookAt(camX * 0.9, 0.9, -26);
+    }
 
     roadTex.offset.y = (S.dist / PATTERN) % 1;
     const off = S.dist % 4;
@@ -491,6 +503,7 @@ export function createRenderer(canvas, game) {
     bushes.instanceColor.needsUpdate = true;
 
     for (const o of game.objs()) {
+      if (preview && o.z < 9) continue;
       const m = meshFor(o);
       m.userData.f = frame;
       m.visible = o.z > NEAR - 1;

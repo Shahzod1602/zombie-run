@@ -1,0 +1,45 @@
+# Zombie Run!
+
+A three-lane 3D endless runner built with JavaScript and Three.js. Play as a zombie escaping a moonlit garden. Jump over rolling potatoes, slide under leaping squash, and dodge ice peas while collecting brains.
+
+![A zombie runs between two pea plants toward a trail of brains in the night garden](docs/gameplay.jpg)
+
+## Run locally
+
+Clone the repository and start a static web server from the project folder.
+
+```sh
+git clone https://github.com/Shahzod1602/zombie-run.git
+cd zombie-run
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES modules and 3D models over HTTP. Three.js is included, so there is no build or package installation step.
+
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Switch lanes | ← / → or A / D | Swipe left or right |
+| Jump | ↑, W or Space | Swipe up |
+| Slide or drop faster | ↓ or S | Swipe down |
+| Pause or resume | P or Esc | Tap Pause or Resume |
+
+## How to play
+
+- Jump over spikes and rolling potatoes. Switch lanes for giant potatoes and cacti.
+- Slide under hanging vines and jumping squash.
+- Jump over peas, then move out of the plant’s lane. Ice peas slow you down for two seconds.
+- Follow trails of brains to unlock new shirt colors at 150, 400 and 900 total brains.
+
+Choose **Bek**, **Athlete** or **Football** from the menu. Reach 300 m in one run to unlock **Bobo**, who starts with a shield. Reach 700 m to unlock **Lola**, who can double jump.
+
+The game adjusts the pace based on recent runs and gives tips after each attempt. Progress and preferences stay in your browser’s local storage.
+
+## Project files
+
+- [index.html](index.html) and [game3d.js](game3d.js) handle the English interface, controls, obstacles and scoring.
+- [render3d.js](render3d.js), [plants.js](plants.js) and [runner.js](runner.js) render the garden and animate the models.
+- [assets](assets/) contains optimized GLB models and images.
+- [2d.html](2d.html) and [game.js](game.js) provide the original Uzbek 2D fallback when WebGL is unavailable.
+- [vendor](vendor/) contains Three.js r187 and its utilities under the [MIT license](vendor/LICENSE).

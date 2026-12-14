@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zombie Run!</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  @media (max-width: 560px) {
+    #hud { padding: 8px; gap: 5px; }
+    .pill { padding: 6px 9px; font-size: 16px; white-space: nowrap; }
+    #hudPower { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); }
+    #hint { top: max(92px, 22%); }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="pill" id="hudDist">0 m</div>
+  <div class="pill brain">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 4a4 4 0 0 0-4 4 4 4 0 0 0-1 7 4 4 0 0 0 5 4h3V4z" fill="#ff8fc7"/><path d="M16 4a4 4 0 0 1 4 4 4 4 0 0 1 1 7 4 4 0 0 1-5 4h-3V4z" fill="#ff7ab9"/><path d="M12 4v15M7 9c2 0 2 2 4 2M17 9c-2 0-2 2-4 2M7 15c1.5-1 2.5-1 4 0M17 15c-1.5-1-2.5-1-4 0" stroke="#c94a90" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>
+    <span id="hudBrains">0</span>
+  </div>
+  <div class="pill power hidden" id="hudPower"></div>
+  <span class="grow"></span>
+  <button class="round" id="btnSound" aria-label="Sound">
+    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="sndWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  </button>
+  <button class="round" id="btnPause" aria-label="Pause">
+    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>
+  </button>
+</div>
+
+<div id="hint" class="hidden"></div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <p class="kicker">Escape the Night Garden</p>
+    <h1>ZOMBIE<br>RUN!</h1>
+    <p class="lead">Dodge the plants and collect brains. How far can you run?</p>
+    <button class="big" id="btnStart">Start Run</button>
+    <div class="keys">
+      <span><b>← →</b> switch lanes</span>
+      <span><b>↑</b> jump</span>
+      <span><b>↓</b> slide</span>
+    </div>
+    <p class="small touch-only">Swipe to move, jump or slide.</p>
+    <div class="chips">
+      <button class="chip" id="btnChar"></button>
+      <button class="chip" id="btnSkin"></button>
+    </div>
+    <p class="small" id="charInfo"></p>
+    <p class="small" id="menuBest"></p>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="card">
+    <p class="kicker" id="overCause"></p>
+    <h2 id="overTitle">Game Over</h2>
+    <div class="stats">
+      <div><span>Distance</span><b id="overDist">0 m</b></div>
+      <div><span>Brains</span><b id="overBrains">0</b></div>
+      <div><span>Best</span><b id="overBest">0 m</b></div>
+    </div>
+    <div class="coach">
+      <p class="coach-title">Coach’s Tip</p>
+      <p id="overTip"></p>
+      <p class="small" id="overPace"></p>
+    </div>
+    <p class="small unlock" id="overUnlock"></p>
+    <button class="big" id="btnAgain">Run Again</button>
+    <button class="chip" id="btnMenu">Main Menu</button>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <h2>Paused</h2>
+    <button class="big" id="btnResume">Resume</button>
+  </div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<script type="module" src="game3d.js"></script>
+</body>
+</html>

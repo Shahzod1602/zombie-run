@@ -63,11 +63,11 @@ const READY = {
 };
 
 const CHARS = [
-  { id: 'bek', name: 'Bek', need: 0, about: 'a classic zombie' },
+  { id: 'bek', name: 'Grin', need: 0, about: 'a classic zombie' },
   { id: 'athlete', name: 'Athlete', need: 0, about: 'a zombie sprinter' },
   { id: 'football', name: 'Football', need: 0, about: 'a football player in full gear' },
-  { id: 'bobo', name: 'Bobo', need: 300, price: 120, about: 'starts each run with a shield' },
-  { id: 'lola', name: 'Lola', need: 700, price: 250, about: 'can double jump' },
+  { id: 'bobo', name: 'Bramble', need: 300, price: 120, about: 'starts each run with a shield' },
+  { id: 'lola', name: 'Bounce', need: 700, price: 250, about: 'can double jump' },
 ];
 const available = () => CHARS.filter(c => store.best >= c.need || store.owned.includes(c.id));
 const CH = () => available().find(c => c.id === store.char) || CHARS[0];

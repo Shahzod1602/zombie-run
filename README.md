@@ -38,9 +38,9 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 
 Choose a course with the **Map** button. Night Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge share the same scoring rules.
 
-Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits, or unlock Bobo and Lola early. Brain and distance rewards still work independently.
+Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits, or unlock Bramble and Bounce early. Brain and distance rewards still work independently.
 
-Choose **Bek**, **Athlete** or **Football** from the menu. Reach 300 m in one run to unlock **Bobo**, who starts with a shield. Reach 700 m to unlock **Lola**, who can double jump.
+Choose **Grin**, **Athlete** or **Football** from the menu. Reach 300 m in one run to unlock **Bramble**, who starts with a shield. Reach 700 m to unlock **Bounce**, who can double jump.
 
 The game adjusts the pace based on recent runs and gives tips after each attempt. Progress and preferences stay in your browser’s local storage.
 

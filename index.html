@@ -39,14 +39,18 @@
   </header>
   <section class="launch">
     <h1>ZOMBIE<br><em>RUN!</em></h1>
-    <button id="map" class="map"></button>
+    <div class="row map" id="mapPicker" role="group" aria-label="Map selection">
+      <button id="prevMap" aria-label="Previous map">‹</button>
+      <button id="map" class="selector-value" title="Next map" aria-live="polite"></button>
+      <button id="nextMap" aria-label="Next map">›</button>
+    </div>
     <button class="big" id="btnStart">▶ &nbsp; Start Run</button>
     <nav><button id="shop">Shop</button><button id="ranks">Leaderboard</button></nav>
   </section>
   <section class="roster">
     <div class="row">
       <button id="prev" aria-label="Previous zombie">‹</button>
-      <button id="btnChar" aria-label="Next zombie"></button>
+      <button id="btnChar" class="selector-value" aria-label="Next zombie"></button>
       <button id="next" aria-label="Next zombie">›</button>
     </div>
     <div id="charInfo"></div>

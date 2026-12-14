@@ -63,14 +63,11 @@ const READY = {
 };
 
 const CHARS = [
-  { id: 'bek', name: 'Grin', need: 0, about: 'a classic zombie' },
-  { id: 'athlete', name: 'Athlete', need: 0, about: 'a zombie sprinter' },
-  { id: 'football', name: 'Football', need: 0, about: 'a football player in full gear' },
-  { id: 'bobo', name: 'Bramble', need: 300, price: 120, about: 'starts each run with a shield' },
-  { id: 'lola', name: 'Bounce', need: 700, price: 250, about: 'can double jump' },
+  { id: 'bek', name: 'Grin', about: 'a classic zombie' },
+  { id: 'athlete', name: 'Athlete', about: 'a zombie sprinter' },
+  { id: 'football', name: 'Football', about: 'a football player in full gear' },
 ];
-const available = () => CHARS.filter(c => store.best >= c.need || store.owned.includes(c.id));
-const CH = () => available().find(c => c.id === store.char) || CHARS[0];
+const CH = () => CHARS.find(c => c.id === store.char) || CHARS[0];
 // Brains collected over all runs unlock new shirts.
 const SKINS = [
   { name: 'Red', need: 0, a: '#e2573f', b: '#b53f2f' },
@@ -86,11 +83,20 @@ const EXTRAS = [
 ];
 
 // ---------- saved progress and the "coach" (adapts the game to the player) ----------
-const store = Object.assign({ world:0, coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 0 }, readStore());
-// Older saves used the position in the original three-character roster.
-if (typeof store.char === 'number') store.char = ['bek', 'bobo', 'lola'][store.char] || 'bek';
+const store = Object.assign({ world:0, coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 'bek' }, readStore());
 function readStore() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function writeStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* storage may be unavailable */ } }
+
+// Only coin purchases were recorded in owned. Removing each ID makes the refund one-time.
+const retiredRunnerPrices = new Map([['bobo', 120], ['lola', 250]]);
+const retiredPurchases = [...retiredRunnerPrices].filter(([id]) => store.owned.includes(id));
+const currentRunner = CH().id;
+if (retiredPurchases.length || store.char !== currentRunner) {
+  for (const [, price] of retiredPurchases) store.coins += price;
+  store.owned = store.owned.filter(id => !retiredRunnerPrices.has(id));
+  store.char = currentRunner;
+  writeStore();
+}
 
 // Pace follows the average of the last runs: slower for a beginner, faster for a strong player.
 function paceFor() {
@@ -118,8 +124,8 @@ const isShot = k => k === 'seed' || k === 'peaShot' || k === 'iceShot';
 
 function reset() {
   Object.assign(S, {
-    t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, dbl: false, run: 0, final: 0,
-    world:worlds[store.world] || worlds[0], coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
+    t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, run: 0, final: 0,
+    world:worlds[store.world] || worlds[0], coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: false, magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
     rows: 0, rowZ: 75, lastPumpkin: true, decoZ: NEAR, decoN: 0, combo: 0, comboT: 0,
     pace: paceFor(), weak: weakKind(), tutorial: store.runs.length < 2, nextPower: 160 + Math.random() * 120,
   });
@@ -262,7 +268,7 @@ function burst(x, y, z, cols, n) {
   for (let i = 0; i < n; i++) parts.push({ x, y, z, vx: (Math.random() - 0.5) * 9, vy: 3 + Math.random() * 9, vz: Math.random() * 6, life: 0.5 + Math.random() * 0.4, r: 0.1 + Math.random() * 0.14, col: pick(cols) });
 }
 
-function jump(v = JUMP_V) { S.vy = v; S.fast = false; S.y = Math.max(S.y, 0.01); S.slide = 0; S.wantSlide = false; S.jumpBuf = 0; beep(300, 720, 0.16); }
+function jump() { S.vy = JUMP_V; S.fast = false; S.y = Math.max(S.y, 0.01); S.slide = 0; S.wantSlide = false; S.jumpBuf = 0; beep(300, 720, 0.16); }
 function dust(x, z, n) {
   for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - 0.5) * 1.4, y: 0.15, z, vx: (Math.random() - 0.5) * 4, vy: 1.5 + Math.random() * 2.5, vz: 3, life: 0.3 + Math.random() * 0.2, r: 0.13, col: '#cfc4f0' });
 }
@@ -273,7 +279,6 @@ function act(a) {
   if (a === 'right' && S.lane < 1) { S.lane++; beep(420, 520, 0.06, 'triangle', 0.03); }
   if (a === 'jump') {
     if (S.y <= 0.01) jump();
-    else if (CH().id === 'lola' && !S.dbl) { S.dbl = true; jump(JUMP_V * 0.72); burst(S.x, S.y, 0, ['#ff6fb1', '#fff'], 8); }
     else S.jumpBuf = 0.14;
   }
   if (a === 'slide') {
@@ -330,7 +335,7 @@ function update(dt) {
     if (S.y > 0) {
       S.vy -= GRAV * dt * (S.fast ? 2.6 : 1); S.y += S.vy * dt;
       if (S.y <= 0) {
-        S.land = .16; S.y = 0; S.vy = 0; S.fast = false; S.dbl = false; dust(S.x, 0.3, 5);
+        S.land = .16; S.y = 0; S.vy = 0; S.fast = false; dust(S.x, 0.3, 5);
         if (S.jumpBuf > 0) jump(); else if (S.wantSlide) { S.wantSlide = false; S.slide = SLIDE_T; }
       }
     }
@@ -461,7 +466,6 @@ function gameOver() {
   const m = S.final;
   const record = m > store.best;
   const paceBefore = S.pace;
-  const charsHad = available();
   store.best = Math.max(store.best, m);
   const had = unlocked();
   store.brains += S.brains;
@@ -490,13 +494,9 @@ function gameOver() {
   $('overPace').textContent = paceNext > paceBefore ? 'Great run! Your next run will be faster.'
     : paceNext < paceBefore ? 'Your next run will start a little slower.' : '';
   const next = SKINS[got];
-  const newChar = available().filter(c => !charsHad.includes(c)).pop();
-  if (newChar) store.char = newChar.id;
-  writeStore();
-  $('overUnlock').textContent = !!newChar ? `You unlocked ${newChar.name}!`
-    : got > had ? `You unlocked the ${SKINS[got - 1].name.toLowerCase()} shirt!`
+  $('overUnlock').textContent = got > had ? `You unlocked the ${SKINS[got - 1].name.toLowerCase()} shirt!`
     : next ? `${store.brains} total brains · ${next.need - store.brains} more for the ${next.name.toLowerCase()} shirt.` : `${store.brains} total brains · All shirts unlocked!`;
-  $('overUnlock').classList.toggle('gold', got > had || !!newChar);
+  $('overUnlock').classList.toggle('gold', got > had);
   syncMenu();
   $('over').classList.remove('hidden');
   S.overAt = performance.now();
@@ -547,21 +547,23 @@ function syncMenu() {
   $('charInfo').textContent = c.about;
   $('menuBest').textContent = 'Best  ·  '+store.best+' m';
   $('balance').textContent = '◉ '+store.coins+' coins';
-  $('map').textContent = 'Map  ·  '+S.world.name+'   ▾';
+  $('map').textContent = 'Map  ·  '+S.world.name;
 }
-$('map').onclick = () => {
-  openPanel('Choose a map');
-  worlds.forEach((world,i) => option(world.name, () => {
-    store.world=i; writeStore(); reset(); syncMenu(); panel.close();
-  }, world === S.world));
-};
+function cycleMap(delta) {
+  store.world = (worlds.indexOf(S.world) + delta + worlds.length) % worlds.length;
+  writeStore();
+  reset();
+  syncMenu();
+}
+$('prevMap').onclick = () => cycleMap(-1);
+$('nextMap').onclick = $('map').onclick = () => cycleMap(1);
 function shop() {
   openPanel('Shop');
   line('◉ '+store.coins+' coins   ·   '+store.brains+' brains');
-  function item(entry, character, key) {
-    const free = character ? store.best >= entry.need : store.brains >= entry.need;
+  function item(entry, key) {
+    const free = store.brains >= entry.need;
     const owned = free || store.owned.includes(entry.id);
-    const active = character ? CH() === entry : store.skin === key;
+    const active = store.skin === key;
     const price = entry.price ? '◉ '+entry.price : entry.need+' brains';
     const label = active ? 'Equipped' : owned ? 'Equip' : price;
     const button = option(entry.name+'   ·   '+label, () => {
@@ -570,8 +572,8 @@ function shop() {
         store.coins -= entry.price;
         store.owned.push(entry.id);
       }
-      if (character) { store.char = key; S.shield = key === 'bobo'; }
-      else { store.skin = key; applySkin(); }
+      store.skin = key;
+      applySkin();
       writeStore(); syncMenu(); shop();
     }, active);
     button.disabled = !owned && (!entry.price || store.coins < entry.price);
@@ -579,12 +581,15 @@ function shop() {
   }
   line('Runners','h3');
   for (const c of CHARS) {
-    item(c,true,c.id);
-    if (c.need && !available().includes(c)) line(c.name+' '+c.about+'. Reach '+c.need+' m to unlock for free.');
+    const active = CH() === c;
+    option(c.name+'   ·   '+(active ? 'Equipped' : 'Equip'), () => {
+      selectRunner(c);
+      shop();
+    }, active);
   }
   line('Shirts','h3');
-  SKINS.forEach((skin,i) => item(skin,false,i));
-  EXTRAS.forEach(skin => item(skin,false,skin.id));
+  SKINS.forEach((skin,i) => item(skin,i));
+  EXTRAS.forEach(skin => item(skin,skin.id));
 }
 $('shop').onclick = shop;
 $('ranks').onclick = async () => {
@@ -615,14 +620,16 @@ $('ranks').onclick = async () => {
     status.textContent = 'Community scores are unavailable. Try again later.';
   }
 };
-function cycle(delta) {
-  const roster = available();
-  store.char = roster[(roster.indexOf(CH()) + delta + roster.length) % roster.length].id;
-  S.shield = CH().id === 'bobo';
-  writeStore(); syncMenu();
+function selectRunner(runner) {
+  store.char = runner.id;
+  writeStore();
+  syncMenu();
 }
-$('prev').onclick = () => cycle(-1);
-$('next').onclick = $('btnChar').onclick = () => cycle(1);
+function cycleRunner(delta) {
+  selectRunner(CHARS[(CHARS.indexOf(CH()) + delta + CHARS.length) % CHARS.length]);
+}
+$('prev').onclick = () => cycleRunner(-1);
+$('next').onclick = $('btnChar').onclick = () => cycleRunner(1);
 $('quit').onclick = () => {
   S.final = Math.floor(S.dist/3);
   $('pause').classList.add('hidden');
@@ -634,7 +641,11 @@ const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', Ar
 addEventListener('keydown', (e) => {
   if (panel.open) return;
   if (S.mode === 'menu' && ['ArrowLeft','ArrowRight'].includes(e.key)) {
-    e.preventDefault(); cycle(e.key === 'ArrowLeft' ? -1 : 1); return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowLeft' ? -1 : 1;
+    if ($('mapPicker').contains(document.activeElement)) cycleMap(delta);
+    else cycleRunner(delta);
+    return;
   }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KEYS[k]) e.preventDefault();

@@ -332,26 +332,7 @@ export function createRenderer(canvas, game) {
     for (const [x, z, h, rx, rz] of [[-0.3, 0.1, 0.55, 0.3, 0.5], [0, 0.05, 0.7, 0.2, 0], [0.3, 0.1, 0.5, 0.3, -0.5], [-0.15, 0.35, 0.5, 0.8, 0.2], [0.18, 0.35, 0.5, 0.8, -0.2]]) {
       bek.add(mesh(CONE, hairCol, [x, 0.6, z], [0.17, h, 0.17], [rx, 0, rz]));
     }
-    const white = toon('#eceaf5');
-    const bobo = group(
-      mesh(G('doppi', () => new THREE.CylinderGeometry(0.46, 0.53, 0.36, 4, 1)), toon('#1d1a2e'), [0, 0.5, 0], 1, [0, Math.PI / 4, 0]),
-      mesh(SPH, white, [0, -0.08, -0.3], [0.56, 0.32, 0.36]),
-      mesh(CONE, white, [0, -0.58, -0.42], [0.42, 0.7, 0.25], [Math.PI, 0, 0]),
-    );
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * TAU + Math.PI / 4;
-      bobo.add(mesh(SPH_LO, flat('#f4f0ff'), [Math.sin(a) * 0.43, 0.5, Math.cos(a) * 0.43], [0.09, 0.12, 0.04], [0, a, 0.6]));
-    }
-    const lolaHair = toon('#8a2f4a');
-    const tails = [];
-    const lola = group(mesh(SPH, lolaHair, [0, 0.18, 0.08], [0.66, 0.5, 0.66]));
-    for (const d of [-1, 1]) {
-      const t = group(mesh(SPH, lolaHair, [0, -0.35, 0], [0.22, 0.45, 0.22]));
-      t.position.set(d * 0.66, 0.2, 0.15);
-      lola.add(t); tails.push(t);
-    }
-    lola.add(mesh(SPH_LO, toon('#ff6fb1'), [-0.2, 0.62, 0.05], [0.18, 0.14, 0.1]), mesh(SPH_LO, toon('#ff6fb1'), [0.2, 0.62, 0.05], [0.18, 0.14, 0.1]), mesh(SPH_LO, flat('#ffe75e'), [0, 0.62, 0.05], 0.08));
-    head.add(bek, bobo, lola);
+    head.add(bek);
 
     const bubble = group(
       mesh(SPH, flat('#7fe9ff', { transparent: true, opacity: 0.16, depthWrite: false }), [0, 0, 0], 2.2),
@@ -359,7 +340,7 @@ export function createRenderer(canvas, game) {
     );
     bubble.position.y = 1.7;
     root.add(bubble);
-    return { root, body, hips, arms, head, hair: { bek, bobo, lola }, tails, bubble, shirt, shirtD, shadow: root.children[0] };
+    return { root, body, hips, arms, bubble, shirt, shirtD, shadow: root.children[0] };
   }
 
   function drawPlayer() {
@@ -380,7 +361,6 @@ export function createRenderer(canvas, game) {
       runner.root.visible = key === id;
       if (runner.root.visible) runner.pose(S, a);
     }
-    for (const k in P.hair) P.hair[k].visible = k === (id in P.hair ? id : 'bek');
 
     P.body.rotation.x = sliding ? 1.25 : dying ? -Math.min(1.45, S.deadT * 6) : 0;
     P.body.position.y = sliding ? 0.3 : air || dying ? 0 : Math.abs(Math.sin(p)) * 0.12;
@@ -393,7 +373,6 @@ export function createRenderer(canvas, game) {
       s.rotation.x = sliding ? -2.6 : -1.45 + Math.sin(p) * 0.18 * d;
       s.rotation.z = d * 0.08;
     });
-    P.tails.forEach((t, i) => { t.rotation.z = (i ? -1 : 1) * (0.15 + Math.sin(p * 2) * 0.15); });
     P.bubble.visible = !!S.shield;
     P.bubble.scale.setScalar(1 + Math.sin(S.t * 6) * 0.03);
   }

@@ -38,11 +38,11 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 - Jump over peas, then move out of the plant’s lane. Ice peas slow you down for two seconds.
 - Follow trails of brains to unlock new shirt colors at 150, 400 and 900 total brains.
 
-Choose a course with the **Map** button. Night Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge share the same scoring rules.
+Use the arrows beside the map name to preview a course before starting. Night Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge share the same scoring rules.
 
-Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits, or unlock Bramble and Bounce early. Brain and distance rewards still work independently.
+Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits. Collect brains to unlock more shirt colors.
 
-Choose **Grin**, **Athlete** or **Football** from the menu. Reach 300 m in one run to unlock **Bramble**, who starts with a shield. Reach 700 m to unlock **Bounce**, who can double jump.
+Choose **Grin**, **Athlete** or **Football** from the menu.
 
 The game adjusts the pace based on recent runs and gives tips after each attempt. Progress and preferences stay in your browser’s local storage.
 

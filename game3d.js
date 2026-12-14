@@ -234,6 +234,17 @@ function spawnDeco() {
 }
 
 // ---------- sound ----------
+const music = $('runMusic');
+music.volume = 0.55;
+
+function syncMusic() {
+  if (!store.sound || S.mode !== 'play' || document.hidden) {
+    music.pause();
+  } else if (music.paused) {
+    music.play().catch(() => { /* Resume on the next player action if playback is blocked. */ });
+  }
+}
+
 let ac = null;
 function beep(f0, f1, d, type = 'square', vol = 0.05) {
   if (!store.sound) return;
@@ -278,6 +289,7 @@ function hit(o) {
     return;
   }
   S.mode = 'dying'; S.deadT = 0; S.cause = o.source || o.kind; S.shake = 0.6; S.slide = 0; S.final = Math.floor(S.dist / 3);
+  syncMusic();
   burst(S.x, 1.6, 0.4, ['#2b8f5c', '#58c483', '#ff4fa3', '#f08a24'], 28);
   beep(220, 50, 0.5, 'sawtooth', 0.09);
 }
@@ -435,6 +447,8 @@ function start() {
   document.activeElement?.blur();
   reset();
   S.mode = 'play';
+  music.currentTime = 0;
+  syncMusic();
   for (const id of ['menu', 'over', 'pause']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   hudCache = ''; hud();
@@ -443,6 +457,7 @@ function start() {
 
 function gameOver() {
   S.mode = 'over';
+  syncMusic();
   const m = S.final;
   const record = m > store.best;
   const paceBefore = S.pace;
@@ -489,9 +504,15 @@ function gameOver() {
 
 function setPause(on) {
   if (on && S.mode === 'play') { S.mode = 'pause'; $('pause').classList.remove('hidden'); } else if (!on && S.mode === 'pause') { S.mode = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
+  syncMusic();
 }
 
-function syncSound() { $('btnSound').classList.toggle('off', !store.sound); }
+function syncSound() {
+  const button = $('btnSound');
+  button.classList.toggle('off', !store.sound);
+  button.setAttribute('aria-pressed', String(store.sound));
+  syncMusic();
+}
 const panel = $('panel'), content = $('content');
 function openPanel(title) {
   $('panelTitle').textContent = title;
@@ -648,7 +669,10 @@ $('btnSound').onclick = () => { store.sound = !store.sound; writeStore(); syncSo
 // if the graphics card drops the 3D view, stop the run instead of playing blind
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setPause(true); });
 cv.addEventListener('webglcontextrestored', () => location.reload());
-document.addEventListener('visibilitychange', () => { if (document.hidden && !DEBUG) setPause(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !DEBUG) setPause(true);
+  else syncMusic();
+});
 addEventListener('resize', resize);
 
 // ---------- loop ----------

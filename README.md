@@ -29,6 +29,8 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 | Slide or drop faster | ↓ or S | Swipe down |
 | Pause or resume | P or Esc | Tap Pause or Resume |
 
+**Moonlit Mischief** is the original soundtrack. It loops during a run. The **Sound** button controls the music and sound effects.
+
 ## How to play
 
 - Jump over spikes and rolling potatoes. Switch lanes for giant potatoes and cacti.

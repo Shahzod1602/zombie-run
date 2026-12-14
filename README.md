@@ -37,7 +37,7 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 
 Open [Zombie Run in Telegram](https://t.me/ZombieRunArcadeBot?startapp). Swipe left or right to change lanes, up to jump and down to slide. Telegram’s Back button opens the pause screen during a run. Progress is saved in the current device’s browser or Telegram WebView.
 
-The bot serves the [hosted game](https://zombie-run-shahzod.vikatoday1.chatgpt.site/) as a static site. Deploy the updated HTML, CSS, JavaScript, `assets/` and `vendor/` to that site to publish future game changes. The Mini App URL is configured in [BotFather](https://t.me/BotFather). The client uses the [official Telegram Mini Apps SDK](https://core.telegram.org/bots/webapps#initializing-mini-apps).
+The bot serves the [hosted game](https://zombie-run-arcade.vikatoday1.chatgpt.site/) as a static site. Deploy the updated HTML, CSS, JavaScript, `assets/` and `vendor/` to that site to publish future game changes. The Mini App URL is configured in [BotFather](https://t.me/BotFather). The client uses the [official Telegram Mini Apps SDK](https://core.telegram.org/bots/webapps#initializing-mini-apps).
 
 ## How to play
 

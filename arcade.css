@@ -75,3 +75,5 @@ dialog a { color:var(--green); }
   #hud .round { width:35px; height:35px; }
   .pill { font-size:12px; gap:3px; }
 }
+#content li { overflow-wrap:anywhere; }
+#content li b { margin-left:10px; }

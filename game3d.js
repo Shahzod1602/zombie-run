@@ -1,6 +1,7 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
+import { communityScores, scoreLink } from './leaderboard.js';
 import { worlds } from './worlds.js';
 import { createRenderer } from './render3d.js';
 
@@ -565,6 +566,34 @@ function shop() {
   EXTRAS.forEach(skin => item(skin,false,skin.id));
 }
 $('shop').onclick = shop;
+$('ranks').onclick = async () => {
+  openPanel('Leaderboard');
+  line('Your best · '+store.best+' m');
+  if (store.runs.length) line('Recent runs · '+store.runs.slice(-5).reverse().map(m=>m+' m').join(' / '));
+  line('Community top 10','h3');
+  const status = line('Loading scores…');
+  const list = line('','ol');
+  line('Scores are self-reported. Submitting opens a public GitHub issue under your username. Review it before posting.');
+  if (store.best > 0 && !DEBUG) {
+    const link = line('Share my best on GitHub ↗','a');
+    link.href = scoreLink(store.best);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  try {
+    const scores = await communityScores();
+    status.textContent = scores.length ? '' : 'No public scores yet.';
+    for (const [name,meters] of scores) {
+      const row = document.createElement('li');
+      const distance = document.createElement('b');
+      distance.textContent = meters+' m';
+      row.append(distance,name);
+      list.append(row);
+    }
+  } catch {
+    status.textContent = 'Community scores are unavailable. Try again later.';
+  }
+};
 function cycle(delta) {
   const roster = available();
   store.char = roster[(roster.indexOf(CH()) + delta + roster.length) % roster.length].id;

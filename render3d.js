@@ -1,3 +1,4 @@
+import { landmarks } from './worlds.js';
 import { loadRunner, loadAthlete } from './runner.js';
 import { plantModels } from './plants.js';
 // Three.js drawing for Zombi Yugur. The game logic lives in game3d.js and is shared with the 2D version;
@@ -17,7 +18,7 @@ export function createRenderer(canvas, game) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 900);
   scene.fog = new THREE.Fog('#4a3a8a', 70, 235);
-  scene.background = skyTexture();
+  scene.background = skyTexture(S.world.sky);
 
   scene.add(new THREE.HemisphereLight('#9d8ce0', '#1d3b2c', 1.7));
   const moonLight = new THREE.DirectionalLight('#d8deff', 1.5);
@@ -240,6 +241,7 @@ export function createRenderer(canvas, game) {
       return g;
     },
 
+    ...landmarks({mesh,group,flat,toon,BOX,CYL,CONE,SPH}),
     tree() {
       return group(
         mesh(CYL, toon('#241a44'), [0, 1.6, 0], [0.3, 3.2, 0.3]),
@@ -398,14 +400,15 @@ export function createRenderer(canvas, game) {
 
   // ---------- the path and the garden ----------
   const ROAD_LEN = 700, PATTERN = 60;
-  const roadTex = roadTexture();
+  let roadTex = roadTexture(S.world.road);
   roadTex.repeat.set(1, ROAD_LEN / PATTERN);
   roadTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const road = mesh(new THREE.PlaneGeometry(9.4, ROAD_LEN), new THREE.MeshBasicMaterial({ map: roadTex, color: '#e8ffe0' }), [0, 0.02, -(ROAD_LEN / 2 - 30)], 1, [-Math.PI / 2, 0, 0]);
   scene.add(road);
-  for (const d of [-1, 1]) scene.add(mesh(BOX, toon('#7a5634'), [d * 4.85, 0.06, -(ROAD_LEN / 2 - 30)], [0.3, 0.08, ROAD_LEN]));
-  scene.add(mesh(new THREE.PlaneGeometry(400, ROAD_LEN), toon('#2c6e35'), [0, 0, -(ROAD_LEN / 2 - 30)], 1, [-Math.PI / 2, 0, 0]));
-  for (const d of [-1, 1]) scene.add(mesh(BOX, toon('#0f4a36'), [d * 6.3, 1.1, -(ROAD_LEN / 2 - 30)], [2.6, 2.2, ROAD_LEN]));
+  const edge=flat(S.world.edge,{name:'edge'}), ground=flat(S.world.ground,{name:'ground'}), wall=flat(S.world.wall,{name:'wall'});
+  for (const d of [-1, 1]) scene.add(mesh(BOX, edge, [d * 4.85, 0.06, -(ROAD_LEN / 2 - 30)], [0.3, 0.08, ROAD_LEN]));
+  scene.add(mesh(new THREE.PlaneGeometry(400, ROAD_LEN), ground, [0, 0, -(ROAD_LEN / 2 - 30)], 1, [-Math.PI / 2, 0, 0]));
+  for (const d of [-1, 1]) scene.add(mesh(BOX, wall, [d * 6.3, 1.1, -(ROAD_LEN / 2 - 30)], [2.6, 2.2, ROAD_LEN]));
 
   // round bushes on top of the hedges, moved every frame so they scroll with the path
   const BUSHES = 56;
@@ -413,7 +416,27 @@ export function createRenderer(canvas, game) {
   scene.add(bushes);
   const tmp = new THREE.Object3D(), cA = new THREE.Color('#22795a'), cB = new THREE.Color('#1a6447');
 
-  backdrop();
+  const dome = backdrop();
+  let currentWorld;
+  function showWorld(world) {
+    if (currentWorld) {
+      scene.background.dispose();
+      roadTex.dispose();
+      scene.background = skyTexture(world.sky);
+      roadTex = roadTexture(world.road);
+      roadTex.repeat.set(1,ROAD_LEN/PATTERN);
+      roadTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      road.material.map = roadTex;
+    }
+    currentWorld = world;
+    dome.visible = !world.props;
+    scene.fog.color.set(world.sky[3]);
+    ground.color.set(world.ground);
+    wall.color.set(world.wall);
+    edge.color.set(world.edge);
+    cA.set(world.verge);
+    cB.copy(cA).multiplyScalar(.76);
+  }
 
   // ---------- objects: one mesh per object, recycled by kind ----------
   const pools = {}, live = new Set();
@@ -446,7 +469,7 @@ export function createRenderer(canvas, game) {
     const m = (pools[key] ||= []).pop() || bake(BUILD[key](o));
     m.userData.key = key;
     m.scale.setScalar(SIZE[key] || 1);
-    if (o.kind === 'tree') m.scale.set(1, 0.85 + o.v * 0.55, 1);
+    if (o.kind === 'tree' || S.world.props?.includes(o.kind)) m.scale.set(1, 0.85 + o.v * 0.55, 1);
     scene.add(m); live.add(m);
     o.__m = m; m.userData.obj = o;
     return m;
@@ -485,6 +508,7 @@ export function createRenderer(canvas, game) {
 
   function draw() {
     frame++;
+    if (S.world !== currentWorld) showWorld(S.world);
     const camX = S.x * 0.5;
     const sx = S.shake > 0 ? (Math.random() - 0.5) * S.shake * 1.2 : 0, sy = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
     camera.position.set(camX + sx, camH + sy, camD);
@@ -568,6 +592,7 @@ export function createRenderer(canvas, game) {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
+    return dome;
   }
 
   resize();
@@ -597,10 +622,10 @@ function radialTexture(stops) {
     g.fillStyle = gr; g.fillRect(0, 0, w, w);
   });
 }
-function skyTexture() {
+function skyTexture(colors) {
   return canvasTex(16, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#0e0b2b'); gr.addColorStop(0.45, '#2a1f63'); gr.addColorStop(0.75, '#5a4196'); gr.addColorStop(1, '#4a3a8a');
+    [0,.45,.75,1].forEach((stop,i)=>gr.addColorStop(stop,colors[i]));
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
 }
@@ -615,7 +640,7 @@ function moonTexture() {
     g.beginPath(); g.arc(141, 140, 6, 0, 7); g.fill();
   });
 }
-function roadTexture() {
+function roadTexture(palette) {
   // a checkered lawn, 9.4 units wide (one column per lane) and 60 units long (rows of 3 units)
   const t = canvasTex(512, 2048, (g, w, h) => {
     const cols = 3, rows = 20, cw = w / cols, rh = h / rows;
@@ -623,9 +648,15 @@ function roadTexture() {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const k = (r * 7 + c * 3) % 3;
-        g.fillStyle = (r + c) % 2 ? dark[k] : light[k];
+        g.fillStyle = palette ? palette[(r+c)%2] : (r+c)%2 ? dark[k] : light[k];
         g.fillRect(c * cw, r * rh, cw + 1, rh + 1);
       }
+    }
+    if (palette) {
+      g.fillStyle='rgba(255,255,255,.34)';
+      for (let lane=1;lane<3;lane++) for(let y=0;y<h;y+=64) g.fillRect(lane*cw-2,y,4,30);
+      for(let i=0;i<2500;i++) g.fillRect(rnd()*w,rnd()*h,2+rnd()*4,2);
+      return;
     }
     // soft light patches so the squares do not look flat
     for (let i = 0; i < 40; i++) {

@@ -1,6 +1,7 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
+import { worlds } from './worlds.js';
 import { createRenderer } from './render3d.js';
 
 const cv = document.getElementById('game');
@@ -84,7 +85,7 @@ const EXTRAS = [
 ];
 
 // ---------- saved progress and the "coach" (adapts the game to the player) ----------
-const store = Object.assign({ coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 0 }, readStore());
+const store = Object.assign({ world:0, coins:0, owned:[], best: 0, brains: 0, runs: [], deaths: {}, sound: true, skin: 0, char: 0 }, readStore());
 // Older saves used the position in the original three-character roster.
 if (typeof store.char === 'number') store.char = ['bek', 'bobo', 'lola'][store.char] || 'bek';
 function readStore() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
@@ -117,7 +118,7 @@ const isShot = k => k === 'seed' || k === 'peaShot' || k === 'iceShot';
 function reset() {
   Object.assign(S, {
     t: S.t, x: 0, lane: 0, y: 0, vy: 0, slide: 0, land: 0, fast: false, wantSlide: false, jumpBuf: 0, dbl: false, run: 0, final: 0,
-    coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
+    world:worlds[store.world] || worlds[0], coins:0, freeze: 0, dist: 0, speed: 24, brains: 0, shield: CH().id === 'bobo', magnet: 0, inv: 0, shake: 0, deadT: 0, cause: null,
     rows: 0, rowZ: 75, lastPumpkin: true, decoZ: NEAR, decoN: 0, combo: 0, comboT: 0,
     pace: paceFor(), weak: weakKind(), tutorial: store.runs.length < 2, nextPower: 160 + Math.random() * 120,
   });
@@ -226,7 +227,7 @@ function spawnDeco() {
   if (S.decoN % 2 === 0) objs.push({ kind: 'lamp', x: (S.decoN % 4 === 0 ? -1 : 1) * 5.3, z, deco: true });
   const n = Math.random() < 0.5 ? 2 : 1;
   for (let i = 0; i < n; i++) {
-    objs.push({ kind: Math.random() < 0.72 ? 'tree' : 'shroom', x: (Math.random() < 0.5 ? -1 : 1) * (9.5 + Math.random() * 9), z: z + Math.random() * 10, v: Math.random(), deco: true });
+    objs.push({ kind: S.world.props ? pick(S.world.props) : Math.random() < 0.72 ? 'tree' : 'shroom', x: (Math.random() < 0.5 ? -1 : 1) * (9.5 + Math.random() * 9), z: z + Math.random() * 10, v: Math.random(), deco: true });
   }
   S.decoZ += 14;
 }
@@ -524,8 +525,14 @@ function syncMenu() {
   $('charInfo').textContent = c.about;
   $('menuBest').textContent = 'Best  ·  '+store.best+' m';
   $('balance').textContent = '◉ '+store.coins+' coins';
-  $('map').textContent = 'Night Garden';
+  $('map').textContent = 'Map  ·  '+S.world.name+'   ▾';
 }
+$('map').onclick = () => {
+  openPanel('Choose a map');
+  worlds.forEach((world,i) => option(world.name, () => {
+    store.world=i; writeStore(); reset(); syncMenu(); panel.close();
+  }, world === S.world));
+};
 function shop() {
   openPanel('Shop');
   line('◉ '+store.coins+' coins   ·   '+store.brains+' brains');

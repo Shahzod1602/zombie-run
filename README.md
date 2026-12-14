@@ -2,6 +2,10 @@
 
 A three-lane 3D endless runner built with JavaScript and Three.js. Play as a zombie escaping a moonlit garden. Jump over rolling potatoes, slide under leaping squash, and dodge ice peas while collecting brains.
 
+[Play the browser demo](https://raw.githack.com/Shahzod1602/zombie-run/main/index.html) · Choose **Open the page** on the raw.githack.com notice. Allow a few seconds for the first load.
+
+![Zombie Run character and map selection](docs/menu.jpg)
+
 ![A zombie runs between two pea plants toward a trail of brains in the night garden](docs/gameplay.jpg)
 
 ## Run locally
@@ -32,14 +36,25 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 - Jump over peas, then move out of the plant’s lane. Ice peas slow you down for two seconds.
 - Follow trails of brains to unlock new shirt colors at 150, 400 and 900 total brains.
 
+Choose a course with the **Map** button. Night Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge share the same scoring rules.
+
+Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits, or unlock Bobo and Lola early. Brain and distance rewards still work independently.
+
 Choose **Bek**, **Athlete** or **Football** from the menu. Reach 300 m in one run to unlock **Bobo**, who starts with a shield. Reach 700 m to unlock **Lola**, who can double jump.
 
 The game adjusts the pace based on recent runs and gives tips after each attempt. Progress and preferences stay in your browser’s local storage.
 
+## Leaderboard
+
+Your best and recent runs are saved locally. The community board displays the ten highest self-reported distances from the latest 500 open GitHub issues, keeping each account’s best score. It does not verify gameplay.
+
+To participate, select **Leaderboard** after a run, then **Share my best on GitHub**. This opens a prefilled form. Check the distance and submit it on GitHub to make your username and score public. Close your issue to remove that entry. Reading the board requires no sign-in.
+
 ## Project files
 
-- [index.html](index.html) and [game3d.js](game3d.js) handle the English interface, controls, obstacles and scoring.
+- [index.html](index.html), [arcade.css](arcade.css) and [game3d.js](game3d.js) handle the English interface, controls, obstacles and scoring.
 - [render3d.js](render3d.js), [plants.js](plants.js) and [runner.js](runner.js) render the garden and animate the models.
+- [worlds.js](worlds.js) defines course scenery. [leaderboard.js](leaderboard.js) reads public scores.
 - [assets](assets/) contains optimized GLB models and images.
 - [2d.html](2d.html) and [game.js](game.js) provide the original Uzbek 2D fallback when WebGL is unavailable.
 - [vendor](vendor/) contains Three.js r187 and its utilities under the [MIT license](vendor/LICENSE).

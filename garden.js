@@ -9,23 +9,26 @@ function gardenRandom() {
 }
 
 export function gardenRoad(paint, width, height, daylight) {
+  if (daylight) {
+    grassPath(paint,width,height);
+    return;
+  }
   const random = gardenRandom();
   const lane = width / 3, row = height / 20;
-  const stones = daylight ? ['#a6a186','#b5ae8e','#a1a18a','#bcb191','#acaa8f']
-    : ['#326746','#376f4a','#3e7550','#38684d','#346b50'];
-  paint.fillStyle = daylight ? '#85876d' : '#274937';
+  const stones = ['#326746','#376f4a','#3e7550','#38684d','#346b50'];
+  paint.fillStyle = '#274937';
   paint.fillRect(0, 0, width, height);
   for (let z = 0; z < 20; z++) {
     for (let x = 0; x < 3; x++) {
       const left = x * lane + 2, top = z * row + 2;
       const gradient = paint.createLinearGradient(left, top, left + lane * .6, top + row);
       gradient.addColorStop(0, stones[Math.floor(random() * stones.length)]);
-      gradient.addColorStop(1, daylight ? '#98957b' : '#315d46');
+      gradient.addColorStop(1, '#315d46');
       paint.fillStyle = gradient;
       paint.beginPath();
       paint.roundRect(left, top, lane - 4, row - 4, 6);
       paint.fill();
-      paint.strokeStyle = daylight ? 'rgba(255,249,204,.43)' : 'rgba(176,231,181,.18)';
+      paint.strokeStyle = 'rgba(176,231,181,.18)';
       paint.beginPath();
       paint.moveTo(left + 9, top + 3);
       paint.lineTo(left + lane - 12, top + 3);
@@ -44,6 +47,64 @@ export function gardenRoad(paint, width, height, daylight) {
       paint.fillStyle = i % 2 ? '#62874d' : '#416d44';
       paint.fillRect(x + random() * 10, random() * height, 1.5 + random() * 3, 2 + random() * 5);
     }
+  }
+}
+
+function grassPath(paint, width, height) {
+  const random = gardenRandom();
+  const lane = width/3;
+  const mowing = paint.createLinearGradient(0,0,width,0);
+  for (const [stop,color] of [[0,'#4d7b38'],[.17,'#73a94c'],[.325,'#679843'],[.34,'#5f9142'],[.50,'#6fa54a'],[.66,'#619344'],[.672,'#6a9d45'],[.83,'#74a94b'],[1,'#4d7b38']]) {
+    mowing.addColorStop(stop,color);
+  }
+  paint.fillStyle = mowing;
+  paint.fillRect(0,0,width,height);
+
+  for (let i=0; i<105; i++) {
+    const x=random()*width, y=random()*height, radius=14+random()*45;
+    for (const offset of [-height,0,height]) {
+      const center = y+offset;
+      if (center+radius < 0 || center-radius > height) continue;
+      const patch = paint.createRadialGradient(x,center,0,x,center,radius);
+      patch.addColorStop(0,i%3 ? 'rgba(151,191,76,.26)' : 'rgba(42,92,37,.23)');
+      patch.addColorStop(1,'rgba(108,168,72,0)');
+      paint.fillStyle = patch;
+      paint.fillRect(x-radius,center-radius,radius*2,radius*2);
+    }
+  }
+
+  // Thousands of short blades give the close-up lawn texture without 3D geometry.
+  const bladeColors = ['rgba(54,108,40,.54)','rgba(150,195,78,.55)','rgba(92,148,52,.64)'];
+  for (const color of bladeColors) {
+    paint.beginPath();
+    paint.strokeStyle = color;
+    paint.lineWidth = 1.45;
+    for (let i=0; i<1950; i++) {
+      const x=random()*width, y=random()*height;
+      const length=2+random()*6, lean=(random()-.43)*7;
+      paint.moveTo(x,y);
+      paint.quadraticCurveTo(x+lean*.32,y-length*.65,x+lean,y-length);
+      if (y<length) {
+        paint.moveTo(x,y+height);
+        paint.quadraticCurveTo(x+lean*.32,y+height-length*.65,x+lean,y+height-length);
+      }
+    }
+    paint.stroke();
+  }
+
+  // Sparse clover by the lower-traffic edges leaves the lanes easy to read.
+  for (let i=0; i<78; i++) {
+    const x=i%2 ? random()*lane*.22 : width-random()*lane*.22;
+    const y=6+random()*(height-12), radius=2+random()*2.5;
+    paint.fillStyle = i%3 ? '#518a43' : '#88ad55';
+    paint.beginPath();
+    for (let leaf=0; leaf<3; leaf++) {
+      const angle=leaf*2*Math.PI/3;
+      const cx=x+Math.cos(angle)*radius, cy=y+Math.sin(angle)*radius;
+      paint.moveTo(cx+radius,cy);
+      paint.arc(cx,cy,radius,0,2*Math.PI);
+    }
+    paint.fill();
   }
 }
 

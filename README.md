@@ -8,7 +8,7 @@ A three-lane 3D endless runner built with JavaScript and Three.js. Play as a zom
 
 ![The moonlit garden with its greenhouse and cottage](docs/gameplay.jpg)
 
-![Day Garden with sunlit paths and flowering planters](docs/day-garden.jpg)
+![Day Garden with a grassy course and flowering planters](docs/day-garden.jpg)
 
 ## Run locally
 
@@ -40,7 +40,7 @@ Open [localhost:8000](http://localhost:8000/) in a browser. The game loads ES mo
 - Jump over peas, then move out of the plant’s lane. Ice peas slow you down for two seconds.
 - Follow trails of brains to unlock new shirt colors at 150, 400 and 900 total brains.
 
-Use the arrows beside the map name to preview a course before starting. You can run through Night Garden, Day Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge. The two gardens share a cottage and greenhouse. Day Garden has sunny paths and flowering planters, while Night Garden has moonlight, lanterns and fireflies.
+Use the arrows beside the map name to preview a course before starting. You can run through Night Garden, Day Garden, Snow City, Desert Dash, Ghost Yard and Lava Ridge. The two gardens share a cottage and greenhouse. Day Garden has a sunny lawn and flowering planters, while Night Garden has moonlight, lanterns and fireflies.
 
 Collect gold coins on the road. Your wallet updates when the run ends. In the **Shop**, spend coins on Mint, Bubblegum and Ice outfits. Collect brains to unlock more shirt colors.
 

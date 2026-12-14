@@ -1,7 +1,7 @@
 // Road colors, skyline, lane borders and roadside landmarks for each course.
 export const worlds = [
   {id:'night-garden', name:'Night Garden', garden:'night', sky:['#091424','#122541','#28445f','#31566a'], wall:'#163d36', verge:'#38745a', ground:'#193e37', edge:'#66796a'},
-  {id:'day-garden', name:'Day Garden', garden:'day', sky:['#4594d6','#69bbec','#a8daee','#cbe8df'], wall:'#4b733a', verge:'#689a45', ground:'#72a54b', edge:'#a28e61'},
+  {id:'day-garden', name:'Day Garden', garden:'day', sky:['#4594d6','#69bbec','#a8daee','#cbe8df'], wall:'#4b733a', verge:'#689a45', ground:'#72a54b', edge:'#718a46'},
   {id:'snow-city', name:'Snow City', sky:['#173e6d','#4a8fbb','#a0d5ec','#b4dcf0'], horizon:['#7dacca','#6389ad'], wall:'#859dcb', verge:'#e0faff', ground:'#afceef', edge:'#4885c5', road:['#b7e3f8','#89c6ec'], props:['tower','pine','snowLodge','pine']},
   {id:'desert-dash', name:'Desert Dash', sky:['#802750','#ed7851','#ffe393','#e49260'], horizon:['#be7059','#9d513e'], wall:'#9c493b', verge:'#ee9359', ground:'#d88449', edge:'#884125', road:['#edbb76','#d99e58'], props:['mesa','palm','adobeHouse','palm']},
   {id:'ghost-yard', name:'Ghost Yard', sky:['#090d24','#154259','#50bca8','#468d91'], horizon:['#28636c','#203d50'], wall:'#394451', verge:'#587173', ground:'#23584e', edge:'#36443f', road:['#64877d','#4f726c'], props:['crypt','grave','grave','deadTree']},

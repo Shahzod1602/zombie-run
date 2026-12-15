@@ -1,7 +1,7 @@
 // Zombi Yugur! (3D) — the same game logic as game.js, drawn with three.js by render3d.js.
 // World units: x across the path, y up, z ahead of the runner (the runner stays at z = 0).
 
-import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-5';
+import { communityScores, saveOnlineScore } from './leaderboard.js?v=ranked-6';
 import { worlds, legacyWorldIds } from './worlds.js';
 import { connectTelegram } from './telegram.js';
 import { createRenderer } from './render3d.js?v=ranked-5';
@@ -637,6 +637,9 @@ async function publishBest(name) {
 $('ranks').onclick = async () => {
   openPanel('Leaderboard');
   panel.dataset.kind = 'leaderboard';
+  const count = line('');
+  count.className = 'player-count';
+  count.hidden = true;
   const status = line('Loading player scores…');
   status.setAttribute('role','status');
   if (store.best) line('Your best on this device · '+store.best+' m');
@@ -648,18 +651,23 @@ $('ranks').onclick = async () => {
     link.rel = 'noopener noreferrer';
   }
   let player;
-  let scores;
+  let leaderboard;
   try {
     player = await publishBest().catch(error => {
       status.textContent = error.message;
       return null;
     });
-    scores = await communityScores();
+    leaderboard = await communityScores();
   } catch {
     status.textContent = 'Player scores are unavailable. Please try again.';
     return;
   }
   if (!status.isConnected) return;
+  const {scores,playerCount} = leaderboard;
+  if (Number.isSafeInteger(playerCount) && playerCount >= 0) {
+    count.textContent = playerCount.toLocaleString('en-US') + (playerCount === 1 ? ' ranked player' : ' ranked players');
+    count.hidden = false;
+  }
   if (!scores.length) {
     status.textContent = 'No ranked runs yet. Finish a run in Telegram to join.';
     return;

@@ -8,7 +8,7 @@ async function readResponse(response) {
 
 export async function communityScores() {
   const response = await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(10000)});
-  return (await readResponse(response)).scores;
+  return readResponse(response);
 }
 
 export async function saveOnlineScore(entry) {

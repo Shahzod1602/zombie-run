@@ -111,6 +111,11 @@ dialog a { color:var(--green); }
   color:#ffabac;
   text-shadow:0 2px #7d2949;
 }
+#panel .player-count {
+  color:#ffd2d7;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
 #panel .my-rank {
   border:1px solid #a94b64;
   background:#45253d;

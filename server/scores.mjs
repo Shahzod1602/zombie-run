@@ -43,9 +43,7 @@ const maps = new Map([
   ['desert-dash','Desert Dash'], ['ghost-yard','Ghost Yard'], ['lava-ridge','Lava Ridge'],
 ]);
 
-const ranking = `SELECT public_id AS id, nickname AS name, meters, course,
-  ROW_NUMBER() OVER (ORDER BY meters DESC, achieved_at ASC, public_id ASC) AS rank
-  FROM game_scores`;
+const scoreOrder = 'meters DESC, achieved_at ASC, public_id ASC';
 
 function json(data,status=200,origin='*') {
   return Response.json(data,{status,headers:{
@@ -88,7 +86,7 @@ async function submit(request, db) {
 
   const player = await db.prepare(`SELECT rank,id,name,meters,course FROM
     (SELECT telegram_id, public_id AS id, nickname AS name, meters, course,
-    ROW_NUMBER() OVER (ORDER BY meters DESC, achieved_at ASC, public_id ASC) AS rank FROM game_scores)
+    ROW_NUMBER() OVER (ORDER BY ${scoreOrder}) AS rank FROM game_scores)
     WHERE telegram_id = ?`).bind(id).first();
   return json({player},200,GAME_ORIGIN);
 }
@@ -108,8 +106,14 @@ export default {
     try {
       if (request.method === 'POST') return await submit(request,env.DB);
       if (request.method === 'GET') {
-        const {results} = await env.DB.prepare(ranking+' ORDER BY rank LIMIT 20').all();
-        return json({scores:results});
+        const {results} = await env.DB.prepare(`
+          SELECT public_id AS id, nickname AS name, meters, course,
+            (SELECT COUNT(*) FROM game_scores) AS player_count
+          FROM game_scores ORDER BY ${scoreOrder} LIMIT 20
+        `).all();
+        const playerCount = results[0]?.player_count ?? 0;
+        const scores = results.map(({id,name,meters,course},index) => ({id,name,meters,course,rank:index+1}));
+        return json({scores,playerCount});
       }
       return json({error:'Method not allowed'},405);
     } catch {
